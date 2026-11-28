@@ -37,7 +37,7 @@ export const de: Messages = {
   'picker.hint': 'Du kannst das jederzeit oben in der Ecke ändern.',
   'picker.college': 'Hochschule',
   'picker.collegeGrades': 'Ab Hochschule',
-  'picker.collegeTagline': 'Öffnet den Fortgeschrittenen-Track: echte Störungen und Budgets',
+  'picker.collegeTagline': 'Gemacht für den Fortgeschrittenen-Track: echte Störungen und Budgets',
 
   'theme.label': 'Design',
   'theme.current': 'Design: {name}',

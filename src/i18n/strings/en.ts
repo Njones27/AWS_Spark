@@ -45,7 +45,7 @@ export const en = {
   'picker.hint': 'You can change this any time from the top corner.',
   'picker.college': 'College',
   'picker.collegeGrades': 'College & up',
-  'picker.collegeTagline': 'Opens the Advanced Track: real incidents and budgets',
+  'picker.collegeTagline': 'Made for the Advanced Track: real incidents and budgets',
 
   // Theme menu
   'theme.label': 'Theme',

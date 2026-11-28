@@ -2,7 +2,6 @@ import { useRef, useState, type ReactNode } from 'react';
 import { BANDS } from '../data/text';
 import { setLayoutChoice, useDevice } from '../device';
 import { LANGUAGES, langDef, setLang, useLang, useT, type MessageKey, type T } from '../i18n';
-import { go, href } from '../router';
 import type { Band } from '../data/types';
 import { useApp, useBand } from '../store';
 import { setThemeChoice, useTheme, type ThemeChoice } from '../theme';
@@ -253,14 +252,8 @@ export function BandPicker() {
               <small>{bandText(t, b.id).tagline}</small>
             </button>
           ))}
-          {/* Not a fourth band: college students go to the Advanced Track, which always uses Architect detail. */}
-          <button
-            className="band-card band-college"
-            onClick={() => {
-              setBand('architect');
-              go(href.advanced);
-            }}
-          >
+          {/* Not a fourth band: College sets Architect detail and lands on the title screen, like the other bands. */}
+          <button className="band-card band-college" onClick={() => setBand('architect')}>
             <span className="band-card-icon">
               <Icon name="cap" />
             </span>
