@@ -40,7 +40,7 @@ export const ar: Messages = {
   'picker.hint': 'يمكنك تغيير هذا في أي وقت من الزاوية العلوية.',
   'picker.college': 'الجامعة',
   'picker.collegeGrades': 'الجامعة وما بعدها',
-  'picker.collegeTagline': 'يفتح المسار المتقدم: حوادث وميزانيات حقيقية',
+  'picker.collegeTagline': 'مُعدّ للمسار المتقدم: حوادث وميزانيات حقيقية',
 
   'theme.label': 'المظهر',
   'theme.current': 'المظهر: {name}',

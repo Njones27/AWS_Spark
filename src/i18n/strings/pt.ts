@@ -37,7 +37,7 @@ export const pt: Messages = {
   'picker.hint': 'Você pode mudar isso a qualquer momento no canto superior.',
   'picker.college': 'Faculdade',
   'picker.collegeGrades': 'Faculdade ou mais',
-  'picker.collegeTagline': 'Abre a trilha avançada: incidentes e orçamentos reais',
+  'picker.collegeTagline': 'Feito para a trilha avançada: incidentes e orçamentos reais',
 
   'theme.label': 'Tema',
   'theme.current': 'Tema: {name}',

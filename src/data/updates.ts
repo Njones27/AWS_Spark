@@ -24,6 +24,14 @@ export interface Update {
 /** Newest first. */
 export const UPDATES: Update[] = [
   {
+    id: 'college-picks-level',
+    date: '2026-11-28',
+    kind: 'better',
+    icon: 'cap',
+    title: 'Pick College and look around first',
+    body: 'Choosing College on your first visit now takes you to the title screen, so you can pick Story Mode, the Advanced Track or the Playground yourself.',
+  },
+  {
     id: 'connect-done-closes',
     date: '2026-11-11',
     kind: 'fixed',

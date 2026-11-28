@@ -37,7 +37,7 @@ export const zh: Messages = {
   'picker.hint': '你可以随时在顶部角落更改。',
   'picker.college': '大学',
   'picker.collegeGrades': '大学及以上',
-  'picker.collegeTagline': '打开进阶路线：真实故障和预算',
+  'picker.collegeTagline': '为进阶路线准备：真实故障和预算',
 
   'theme.label': '主题',
   'theme.current': '主题：{name}',

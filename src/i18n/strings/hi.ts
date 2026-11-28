@@ -37,7 +37,7 @@ export const hi: Messages = {
   'picker.hint': 'तुम इसे कभी भी ऊपर के कोने से बदल सकते हो।',
   'picker.college': 'कॉलेज',
   'picker.collegeGrades': 'कॉलेज और उससे आगे',
-  'picker.collegeTagline': 'एडवांस्ड ट्रैक खोलता है: असली घटनाएँ और बजट',
+  'picker.collegeTagline': 'एडवांस्ड ट्रैक के लिए: असली घटनाएँ और बजट',
 
   'theme.label': 'थीम',
   'theme.current': 'थीम: {name}',

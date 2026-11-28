@@ -37,7 +37,7 @@ export const ru: Messages = {
   'picker.hint': 'Это можно поменять в любой момент в верхнем углу.',
   'picker.college': 'Вуз',
   'picker.collegeGrades': 'Вуз и старше',
-  'picker.collegeTagline': 'Открывает продвинутый курс: настоящие инциденты и бюджеты',
+  'picker.collegeTagline': 'Для продвинутого курса: настоящие инциденты и бюджеты',
 
   'theme.label': 'Тема',
   'theme.current': 'Тема: {name}',

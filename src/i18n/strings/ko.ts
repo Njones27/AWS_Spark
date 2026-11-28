@@ -37,7 +37,7 @@ export const ko: Messages = {
   'picker.hint': '위쪽 모서리에서 언제든지 바꿀 수 있어요.',
   'picker.college': '대학',
   'picker.collegeGrades': '대학생 이상',
-  'picker.collegeTagline': '고급 트랙 열기: 실제 장애와 예산',
+  'picker.collegeTagline': '고급 트랙에 맞춤: 실제 장애와 예산',
 
   'theme.label': '테마',
   'theme.current': '테마: {name}',

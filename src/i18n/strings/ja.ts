@@ -37,7 +37,7 @@ export const ja: Messages = {
   'picker.hint': '上の角からいつでも変えられます。',
   'picker.college': '大学',
   'picker.collegeGrades': '大学生以上',
-  'picker.collegeTagline': 'アドバンストトラックを開く：本物の障害と予算',
+  'picker.collegeTagline': 'アドバンストトラック向け：本物の障害と予算',
 
   'theme.label': 'テーマ',
   'theme.current': 'テーマ：{name}',
