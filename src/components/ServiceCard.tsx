@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { targetsOf } from '../data/rules';
-import { iconUrl, SERVICES } from '../data/services';
+import { iconUrl, SERVICES, serviceName } from '../data/services';
 import { ServiceChip } from './ServiceTip';
 import type { ServiceId } from '../data/types';
 import { useBand } from '../store';
@@ -65,12 +65,12 @@ export function ServiceCard({ service, label, available, onClose, children }: Pr
   const tx = useTx();
   const def = SERVICES[service];
   return (
-    <section className={`service-card cat-${def.category}`} aria-label={t('card.info', { name: def.name })}>
+    <section className={`service-card cat-${def.category}`} aria-label={t('card.info', { name: serviceName(service) })}>
       <header>
         <img src={iconUrl(service)} alt="" />
         <div>
-          <h3>{label ? tx(label) : def.name}</h3>
-          {label && <p className="service-card-real">{def.name}</p>}
+          <h3>{label ? tx(label) : serviceName(service)}</h3>
+          {label && <p className="service-card-real">{serviceName(service)}</p>}
         </div>
         {onClose && (
           <button className="icon-btn" aria-label={t('dialog.close')} onClick={onClose}>

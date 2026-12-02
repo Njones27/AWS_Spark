@@ -1,6 +1,6 @@
 import type { FailReason, SimResult } from '../engine/simulate';
 import { t } from '../i18n';
-import { SERVICES, shortName } from './services';
+import { SERVICES, serviceName, shortName } from './services';
 import type { Band, ServiceId } from './types';
 
 type Namer = (nodeId: string) => { name: string; service: ServiceId } | undefined;
@@ -28,12 +28,11 @@ export function explainFailure(reason: FailReason, sourceName: string, res: SimR
     }
     case 'missing': {
       if (isService(reason.need)) {
-        const s = SERVICES[reason.need];
         if (reason.need === 'route53')
           return simple ? t('fail.route53.simple', { source }) : t('fail.route53.tech', { source });
         if (reason.need === 'cloudfront')
           return simple ? t('fail.cloudfront.simple', { source }) : t('fail.cloudfront.tech', { source });
-        return t('fail.neverReaches', { source, name: simple ? shortName(reason.need) : s.name });
+        return t('fail.neverReaches', { source, name: simple ? shortName(reason.need) : serviceName(reason.need) });
       }
       const n = nameOf(reason.need);
       return t('fail.neverReachesThe', { source, name: n?.name ?? reason.need });

@@ -1,5 +1,5 @@
 import { alternativesOf, PICK_WHEN } from '../../data/alternatives';
-import { iconUrl, SERVICES, shortName } from '../../data/services';
+import { iconUrl, SERVICES, serviceName, shortName } from '../../data/services';
 import type { ServiceId } from '../../data/types';
 import type { PieceNode } from '../canvas/model';
 import { useServiceTip } from '../ServiceTip';
@@ -60,7 +60,7 @@ function Alternative({ service }: { service: ServiceId }) {
     <div className="alternative">
       <img src={iconUrl(service)} alt="" {...props} />
       <p>
-        <strong>{SERVICES[service].name}</strong>. {PICK_WHEN[service] && tx(PICK_WHEN[service])}
+        <strong>{serviceName(service)}</strong>. {PICK_WHEN[service] && tx(PICK_WHEN[service])}
       </p>
       {tip}
     </div>

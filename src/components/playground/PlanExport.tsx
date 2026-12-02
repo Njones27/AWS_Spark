@@ -3,7 +3,7 @@ import { toPng } from 'html-to-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findRule, ruleLine } from '../../data/rules';
 import { t as say, useLang, useT } from '../../i18n';
-import { iconUrl, SERVICES, shortName } from '../../data/services';
+import { iconUrl, SERVICES, serviceName, shortName } from '../../data/services';
 import type { Band, ServiceId } from '../../data/types';
 import type { PlanInfo } from '../../store';
 import type { AppEdge, PieceNode } from '../canvas/model';
@@ -54,7 +54,7 @@ export function planText(plan: PlanInfo, summary: PlanSummary): string {
   const lines = [plan.title ? say('plan.titled', { title: plan.title }) : say('play.plan'), '', say('plan.servicesWeUse')];
   for (const { service, notes } of summary.services) {
     const use = plan.uses[service];
-    lines.push(`- ${SERVICES[service].name}${use ? `: ${use}` : ''}`);
+    lines.push(`- ${serviceName(service)}${use ? `: ${use}` : ''}`);
     for (const n of notes) lines.push(`  ${say('plan.whyChose')} ${n}`);
   }
   lines.push('', say('plan.howItWorks'));
@@ -189,12 +189,12 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
                     <tr key={service}>
                       <td className="plan-service">
                         <img src={iconUrl(service)} alt="" />
-                        {SERVICES[service].name}
+                        {serviceName(service)}
                       </td>
                       <td>
                         <input
                           id={`plan-use-${service}`}
-                          aria-label={t('plan.useLabel', { name: SERVICES[service].name })}
+                          aria-label={t('plan.useLabel', { name: serviceName(service) })}
                           value={plan.uses[service] ?? ''}
                           placeholder={t('plan.usePlaceholder', { name: shortName(service) })}
                           maxLength={120}

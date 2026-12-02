@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { iconUrl, SERVICES } from '../../data/services';
+import { iconUrl, serviceName } from '../../data/services';
 import { STARTERS, type Starter } from '../../data/starters';
 import { Sparky } from '../art/Sparky';
 import { useEscape } from './ShareDialog';
@@ -77,7 +77,7 @@ export function StarterPicker({ onPick, onClose }: Props) {
 function Chain({ starter }: { starter: Starter }) {
   const { nodes, edges } = starter.diagram;
   return (
-    <span className="starter-chain" aria-label={nodes.map((n) => SERVICES[n.service].name).join(', ')}>
+    <span className="starter-chain" aria-label={nodes.map((n) => serviceName(n.service)).join(', ')}>
       {nodes.map((n, i) => {
         const fed = i > 0 && edges.some((e) => e.source === nodes[i - 1].id && e.target === n.id);
         return (

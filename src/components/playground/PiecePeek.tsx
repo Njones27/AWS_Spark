@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { iconUrl, SERVICES } from '../../data/services';
+import { iconUrl, SERVICES, serviceName } from '../../data/services';
 import type { ServiceId } from '../../data/types';
 import { useBand } from '../../store';
 import { displayName, type PieceNode } from '../canvas/model';
@@ -48,7 +48,7 @@ export function PiecePeek({ piece, available, open, dot, onToggle, onChange, tra
         <img src={iconUrl(service)} alt="" />
         <span className="piece-peek-title">
           <strong>{name}</strong>
-          <small>{def.name}</small>
+          <small>{serviceName(service)}</small>
         </span>
         <span className="piece-peek-edit">
           {open ? t('canvas.done') : t('peek.edit')}

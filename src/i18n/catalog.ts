@@ -31,7 +31,7 @@ export function contentStrings(): string[] {
       for (const n of l.nodes) add(n.label);
     }
   }
-  for (const s of SERVICE_LIST) add(s.job, ...Object.values(s.blurb));
+  for (const s of SERVICE_LIST) add(s.job, ...Object.values(s.blurb), s.category === 'town' ? s.name : undefined);
   for (const c of CATEGORIES) add(c.label);
   for (const r of RULES) {
     add(r.verb);
