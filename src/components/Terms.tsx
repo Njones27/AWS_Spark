@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { findTerms, type Term } from '../data/glossary';
 import { useBand } from '../store';
 import { placeTip } from './ServiceTip';
+import { useTx } from '../i18n';
 
 /**
  * Text with its technical words made tappable. Architect wording (which College players also get) keeps the real
@@ -19,6 +20,7 @@ export function Terms({ text }: { text: string }) {
 }
 
 function TermButton({ term, text }: { term: Term; text: string }) {
+  const tx = useTx();
   const id = useId();
   const btn = useRef<HTMLSpanElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -91,7 +93,7 @@ function TermButton({ term, text }: { term: Term; text: string }) {
       </span>
       {/* The tip opens beside a button that already has focus, so screen readers hear the definition from here. */}
       <span className="sr-only" role="status">
-        {anchor ? `${term.title}: ${term.def}` : ''}
+        {anchor ? `${tx(term.title)}: ${tx(term.def)}` : ''}
       </span>
       {anchor &&
         createPortal(
@@ -100,12 +102,10 @@ function TermButton({ term, text }: { term: Term; text: string }) {
             id={id}
             role="tooltip"
             className="service-tip"
-            lang="en"
-            dir="ltr"
             style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
           >
-            <strong>{term.title}</strong>
-            <span>{term.def}</span>
+            <strong>{tx(term.title)}</strong>
+            <span>{tx(term.def)}</span>
           </div>,
           document.body,
         )}

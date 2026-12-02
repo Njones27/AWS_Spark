@@ -24,11 +24,12 @@ import { go, href } from '../router';
 import { BandOverride, useApp, useBand } from '../store';
 import { AdvancedChip } from './LevelMap';
 import { Icon } from '../components/Icon';
+import { useT, useTx, type MessageKey } from '../i18n';
 
 const RAMP_MS = 2600;
 
 /** Goal marks are icons, so their state is spoken from here. */
-const MARK_LABEL = { ok: 'Done', bad: 'Needs a fix', pending: 'Not yet', live: 'Checking' } as const;
+const MARK_LABEL = { ok: 'level.mark.ok', bad: 'level.mark.bad', pending: 'level.mark.pending', live: 'level.mark.live' } as const satisfies Record<string, MessageKey>;
 
 type GoalState = keyof typeof MARK_LABEL;
 
@@ -82,6 +83,8 @@ type Phase = 'intro' | 'build' | 'running' | 'win' | 'fail';
 
 function LevelInner({ level }: { level: Level }) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
   const chapter = chapterOf(level);
   const advanced = chapter.id === 'adv';
   const complete = useApp((s) => s.complete);
@@ -183,16 +186,16 @@ function LevelInner({ level }: { level: Level }) {
   const sources = pieces.filter((n) => n.data.source);
 
   let sparkyMood: Mood = 'happy';
-  let sparkyText = bt(level.goal, band);
+  let sparkyText = tx(bt(level.goal, band));
   if (phase === 'running') {
     sparkyMood = 'think';
-    sparkyText = band === 'explorer' ? 'Here come the visitors! Watch the dots…' : 'Here comes the traffic. Watch the meters!';
+    sparkyText = band === 'explorer' ? t('level.running.explorer') : t('level.running');
   } else if (phase === 'fail' && (problem || unmet)) {
     sparkyMood = 'worried';
     sparkyText = problem?.text ?? unmet!.fail;
   } else if (phase === 'win') {
     sparkyMood = 'cheer';
-    sparkyText = advanced ? 'Every request served and every check green. Ticket resolved!' : 'Everyone got what they needed. You did it!';
+    sparkyText = advanced ? t('level.win.advanced') : t('level.win');
   }
 
   const restart = () => {
@@ -216,26 +219,30 @@ function LevelInner({ level }: { level: Level }) {
         </p>
       </div>
 
-      <section className="goals" aria-label="Goals">
-        <h3>Goals</h3>
+      <section className="goals" aria-label={t('level.goals')}>
+        <h3>{t('level.goals')}</h3>
         {sources.map((n) => {
           const { res, state } = sourceState(n.id);
           return (
             <div key={n.id} className={`goal goal-${state}`}>
-              <span className="goal-mark" role="img" aria-label={MARK_LABEL[state]}>
+              <span className="goal-mark" role="img" aria-label={t(MARK_LABEL[state])}>
                 <GoalMark state={state} />
               </span>
               <div className="goal-body">
-                <strong>{n.data.label}</strong>
+                <strong>{n.data.label && tx(n.data.label)}</strong>
                 <span className="goal-line">
                   <Terms
-                    text={res ? `${Math.round(res.ok)} of ${Math.round(res.demand)} happy` : `${n.data.source!.demand} ${band === 'architect' ? 'req/s' : 'visitors'}`}
+                    text={
+                      res
+                        ? t('level.happy', { ok: Math.round(res.ok), demand: Math.round(res.demand) })
+                        : t(band === 'architect' ? 'level.demand.reqs' : 'level.demand.visitors', { count: n.data.source!.demand })
+                    }
                   />
-                  {!!n.data.source!.bots && !res && <> + {n.data.source!.bots} gremlin bots</>}
+                  {!!n.data.source!.bots && !res && <> {t('level.bots', { count: n.data.source!.bots })}</>}
                 </span>
                 {!!n.data.source!.needs?.length && (
                   <span className="goal-needs">
-                    must reach
+                    {t('level.mustReach')}
                     {n.data.source!.needs.map((need) => {
                       const svc = (need in SERVICES ? need : pieces.find((p) => p.id === need)?.data.service) as ServiceId;
                       const label = need in SERVICES ? displayName({ service: svc }).main : nameOf(need)?.name;
@@ -255,14 +262,14 @@ function LevelInner({ level }: { level: Level }) {
       </section>
 
       {objectives.length > 0 && (
-        <section className="goals constraints" aria-label="Constraints">
-          <h3>Constraints</h3>
+        <section className="goals constraints" aria-label={t('level.constraints')}>
+          <h3>{t('level.constraints')}</h3>
           {objectives.map((o) => {
             // Going over budget shows at once; a missing arrow only counts as a miss after a run.
             const state = o.ok === null ? 'pending' : o.ok ? 'ok' : phase === 'fail' || o.id === 'budget' ? 'bad' : 'pending';
             return (
               <div key={o.id} className={`goal goal-${state}`}>
-                <span className="goal-mark" role="img" aria-label={MARK_LABEL[state]}>
+                <span className="goal-mark" role="img" aria-label={t(MARK_LABEL[state])}>
                   <GoalMark state={state} />
                 </span>
                 <div className="goal-body">
@@ -281,15 +288,15 @@ function LevelInner({ level }: { level: Level }) {
         </section>
       )}
 
-      <section className="hints" aria-label="Hints">
+      <section className="hints" aria-label={t('level.hints')}>
         {level.hints.slice(0, hints).map((h, i) => (
           <p key={i} className="hint">
-            <Icon name="bulb" /> <Terms text={bt(h, band)} />
+            <Icon name="bulb" /> <Terms text={tx(bt(h, band))} />
           </p>
         ))}
         {hints < level.hints.length && (
           <button className="btn btn-ghost btn-sm" onClick={() => setHints((h) => h + 1)}>
-            <Icon name="bulb" /> {hints ? 'Another hint' : 'Need a hint?'}
+            <Icon name="bulb" /> {hints ? t('level.anotherHint') : t('level.needHint')}
           </button>
         )}
       </section>
@@ -307,11 +314,11 @@ function LevelInner({ level }: { level: Level }) {
   const runButton =
     phase === 'running' || phase === 'fail' ? (
       <button className="btn btn-run is-stop" onClick={stop}>
-        <Icon name="stop" /> {phase === 'fail' ? 'Keep building' : 'Stop'}
+        <Icon name="stop" /> {phase === 'fail' ? t('level.keepBuilding') : t('level.stop')}
       </button>
     ) : (
       <button className="btn btn-run" onClick={run} disabled={phase === 'intro' || phase === 'win'}>
-        <Icon name="play" /> Run
+        <Icon name="play" /> {t('level.run')}
       </button>
     );
 
@@ -325,26 +332,23 @@ function LevelInner({ level }: { level: Level }) {
   return (
     <div className={`screen level-screen phase-${phase}`}>
       <TopBar
-        back={{ href: href.chapter(chapter.id), label: 'Map' }}
+        back={{ href: href.chapter(chapter.id), label: t('level.map') }}
         title={
           <>
-            <small>
-              {chapter.unit} {level.number}
-            </small>{' '}
-            {level.title}
+            <small>{t('level.unitNumber', { unit: tx(chapter.unit), number: level.number })}</small> {tx(level.title)}
           </>
         }
         hideBand={advanced}
       >
-        <button className="btn btn-ghost" onClick={restart} title="Start this level over">
-          <Icon name="restart" /> Restart
+        <button className="btn btn-ghost" onClick={restart} title={t('level.restartTitle')}>
+          <Icon name="restart" /> {t('level.restart')}
         </button>
         {advanced && <AdvancedChip />}
       </TopBar>
 
       <div className="level-body">
         {!phone && (
-          <SidePanel id="level" label="Mission" width={window.innerWidth <= 1180 ? 270 : 330} className="story-panel">
+          <SidePanel id="level" label={t('level.mission')} width={window.innerWidth <= 1180 ? 270 : 330} className="story-panel">
             {panel}
             {serviceCard}
           </SidePanel>
@@ -377,9 +381,7 @@ function LevelInner({ level }: { level: Level }) {
                 <span className="mission-bar-body">
                   <span className="mission-bar-text">{sparkyText}</span>
                   <span className="mission-bar-meta">
-                    <span>
-                      Goals {goalsMet} of {goalsTotal}
-                    </span>
+                    <span>{t('level.goalsCount', { done: goalsMet, total: goalsTotal })}</span>
                     {budget?.detail && <span className={budget.ok ? 'is-ok' : 'is-bad'}>{budget.detail}</span>}
                   </span>
                 </span>
@@ -387,14 +389,14 @@ function LevelInner({ level }: { level: Level }) {
               {serviceCard && !sheet && <div className="phone-info">{serviceCard}</div>}
               {!serviceCard && !sheet && <TurnTip />}
               {sheet === 'mission' && (
-                <Sheet title="Mission" onClose={() => setSheet(null)}>
+                <Sheet title={t('level.mission')} onClose={() => setSheet(null)}>
                   <div className="sheet-body story-sheet">{panel}</div>
                 </Sheet>
               )}
               {sheet === 'pieces' && (
                 <Sheet
-                  title="Pieces"
-                  hint="Tap a piece to drop it on the map, or drag it where you want it."
+                  title={t('level.pieces')}
+                  hint={t('level.piecesHint')}
                   hidden={dragging}
                   onClose={() => setSheet(null)}
                 >
@@ -430,11 +432,11 @@ function LevelInner({ level }: { level: Level }) {
                 <Confetti />
                 <Sparky mood="cheer" size={96} />
                 <p className="eyebrow">
-                  {chapter.unit} {level.number} {advanced ? 'resolved' : 'complete'}!
+                  {t(advanced ? 'level.resolved' : 'level.complete', { unit: tx(chapter.unit), number: level.number })}
                 </p>
-                <h2 id="win-title">{level.lesson.title}</h2>
+                <h2 id="win-title">{tx(level.lesson.title)}</h2>
                 <p>
-                  <Terms text={bt(level.lesson.text, band)} />
+                  <Terms text={tx(bt(level.lesson.text, band))} />
                 </p>
                 <div className="win-learned">
                   {level.teaches.map((s) => (
@@ -443,24 +445,25 @@ function LevelInner({ level }: { level: Level }) {
                 </div>
                 {!next && (
                   <p className="win-ending">
-                    <Terms text={bt(chapter.ending, band)} />
+                    <Terms text={tx(bt(chapter.ending, band))} />
                   </p>
                 )}
                 <div className="modal-actions">
                   <button className="btn btn-ghost" onClick={stop}>
-                    Keep tinkering
+                    {t('level.keepTinkering')}
                   </button>
                   {next ? (
                     <a className="btn btn-primary btn-lg" href={href.level(next.id)}>
-                      Next: {next.title} <Icon name="chevron" />
+                      {t('level.next', { title: tx(next.title) })} <Icon name="chevron" />
                     </a>
                   ) : nextChapter ? (
                     <a className="btn btn-primary btn-lg" href={href.chapter(nextChapter.id)}>
-                      Start {nextChapter.eyebrow}: {nextChapter.title} <Icon name="chevron" />
+                      {t('level.startChapter', { chapter: tx(nextChapter.eyebrow), title: tx(nextChapter.title) })}{' '}
+                      <Icon name="chevron" />
                     </a>
                   ) : (
                     <a className="btn btn-primary btn-lg" href={href.chapter(chapter.id)}>
-                      Back to the map <Icon name="chevron" />
+                      {t('level.backToMap')} <Icon name="chevron" />
                     </a>
                   )}
                 </div>
@@ -471,12 +474,12 @@ function LevelInner({ level }: { level: Level }) {
       </div>
 
       {phone && (
-        <nav className="phone-bar" aria-label="Level tools" inert={phase === 'intro' || phase === 'win' ? true : undefined}>
+        <nav className="phone-bar" aria-label={t('level.tools')} inert={phase === 'intro' || phase === 'win' ? true : undefined}>
           <button className="phone-tab" aria-pressed={sheet === 'mission'} onClick={() => toggle('mission')}>
-            <Icon name="target" /> Mission
+            <Icon name="target" /> {t('level.mission')}
           </button>
           <button className="phone-tab" aria-pressed={sheet === 'pieces'} onClick={() => toggle('pieces')}>
-            <Icon name="puzzle" /> Pieces
+            <Icon name="puzzle" /> {t('level.pieces')}
             {piecesLeft > 0 && <span className="phone-tab-count">{piecesLeft}</span>}
           </button>
           {runButton}
@@ -488,16 +491,18 @@ function LevelInner({ level }: { level: Level }) {
 
 function StoryIntro({ level, beat, onNext, onSkip }: { level: Level; beat: number; onNext: () => void; onSkip: () => void }) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
   const { cast, unit } = chapterOf(level);
   const b = level.intro[beat];
   const last = beat === level.intro.length - 1;
   return (
     <div className="modal-backdrop in-canvas">
-      <div className={`modal story-card who-${b.who}`} role="dialog" aria-modal="true" aria-label={`Story: ${level.title}`}>
+      <div className={`modal story-card who-${b.who}`} role="dialog" aria-modal="true" aria-label={t('level.story', { title: tx(level.title) })}>
         <p className="eyebrow">
-          {unit} {level.number} · {level.concept}
+          {t('level.unitNumber', { unit: tx(unit), number: level.number })} · {tx(level.concept)}
         </p>
-        <h2>{level.title}</h2>
+        <h2>{tx(level.title)}</h2>
         <div className="story-line" key={beat}>
           <div className="story-face">
             {b.who === 'sparky' ? (
@@ -511,9 +516,9 @@ function StoryIntro({ level, beat, onNext, onSkip }: { level: Level; beat: numbe
             )}
           </div>
           <div className="story-say">
-            <span className="story-who">{cast[b.who]}</span>
+            <span className="story-who">{tx(cast[b.who])}</span>
             <p>
-              <Terms text={bt(b.text, band)} />
+              <Terms text={tx(bt(b.text, band))} />
             </p>
           </div>
         </div>
@@ -524,10 +529,10 @@ function StoryIntro({ level, beat, onNext, onSkip }: { level: Level; beat: numbe
             ))}
           </span>
           <button className="btn btn-link" onClick={onSkip}>
-            Skip
+            {t('level.skip')}
           </button>
           <button className="btn btn-primary btn-lg" onClick={onNext} autoFocus>
-            {last ? 'Let’s build!' : 'Next'} <Icon name={last ? 'play' : 'chevron'} />
+            {last ? t('level.letsBuild') : t('level.nextBeat')} <Icon name={last ? 'play' : 'chevron'} />
           </button>
         </div>
       </div>

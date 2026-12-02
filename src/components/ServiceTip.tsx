@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { iconUrl, SERVICES, shortName } from '../data/services';
 import type { ServiceId } from '../data/types';
 import { useBand } from '../store';
+import { useTx } from '../i18n';
 
 const DELAY = 350;
 const GAP = 8;
@@ -23,6 +24,7 @@ export function placeTip(anchor: DOMRect, box: HTMLElement) {
  */
 export function useServiceTip(service: ServiceId) {
   const band = useBand();
+  const tx = useTx();
   const id = useId();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -78,12 +80,10 @@ export function useServiceTip(service: ServiceId) {
           id={id}
           role="tooltip"
           className="service-tip"
-          lang="en"
-          dir="ltr"
           style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
         >
           <strong>{def.name}</strong>
-          <span>{def.blurb[band]}</span>
+          <span>{tx(def.blurb[band])}</span>
         </div>,
         document.body,
       )

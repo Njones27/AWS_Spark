@@ -2,6 +2,7 @@ import { MarkerType, type Edge, type InternalNode, type Node, Position } from '@
 import { createContext, useContext } from 'react';
 import { findRule } from '../../data/rules';
 import { shortName } from '../../data/services';
+import { tx } from '../../i18n';
 import type { EdgeKind, ServiceId, SourceSpec } from '../../data/types';
 import { edgeId } from '../../engine/levelGraph';
 import type { SimEdge, SimNode, SimResult } from '../../engine/simulate';
@@ -81,10 +82,13 @@ export function toSim(nodes: AppNode[], edges: AppEdge[]): { nodes: SimNode[]; e
   };
 }
 
-/** A piece shows its service's name. Pieces with a story label (like "Townsfolk") show the service name under it. */
+/**
+ * A piece shows its service's name. Pieces with a story label (like "Townsfolk") show the service name under it. Story
+ * labels are translated; a name a student typed in the Playground has no translation, so it shows as typed.
+ */
 export function displayName(data: PieceData): { main: string; sub?: string } {
   const name = shortName(data.service);
-  return data.label ? { main: data.label, sub: name } : { main: name };
+  return data.label ? { main: tx(data.label), sub: name } : { main: name };
 }
 
 // ── shared contexts ───────────────────────────────────────────

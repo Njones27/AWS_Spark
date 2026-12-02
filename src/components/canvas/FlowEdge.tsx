@@ -2,6 +2,7 @@ import { EdgeLabelRenderer, getBezierPath, useInternalNode, useReactFlow, type E
 import { memo } from 'react';
 import { floatingParams, useSim, type AppEdge } from './model';
 import { Icon } from '../Icon';
+import { useT, useTx } from '../../i18n';
 import { parkedMotion, useReducedMotion } from '../../motion';
 
 const DOT_SECONDS = 1.8;
@@ -30,10 +31,12 @@ function FlowEdgeView({ id, source, target, data, selected, markerEnd }: EdgePro
   const t = useInternalNode(target);
   const { result, running } = useSim();
   const { deleteElements } = useReactFlow();
+  const say = useT();
+  const tx = useTx();
   if (!s || !t) return null;
 
-  const { sx, sy, tx, ty, sourcePos, targetPos } = floatingParams(s, t);
-  const [path, lx, ly] = getBezierPath({ sourceX: sx, sourceY: sy, sourcePosition: sourcePos, targetX: tx, targetY: ty, targetPosition: targetPos });
+  const { sx, sy, tx: endX, ty, sourcePos, targetPos } = floatingParams(s, t);
+  const [path, lx, ly] = getBezierPath({ sourceX: sx, sourceY: sy, sourcePosition: sourcePos, targetX: endX, targetY: ty, targetPosition: targetPos });
   const kind = data?.kind ?? 'data';
   const flow = result?.edges[id];
   const idle = running && kind === 'data' && (!flow || flow.flow + flow.bots < 0.05);
@@ -48,11 +51,11 @@ function FlowEdgeView({ id, source, target, data, selected, markerEnd }: EdgePro
       {selected && (
         <EdgeLabelRenderer>
           <div className="edge-tools nodrag nopan" style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}>
-            <span className="edge-verb">{data?.verb}</span>
+            <span className="edge-verb">{data?.verb && tx(data.verb)}</span>
             <button
               className="edge-cut"
-              aria-label="Cut this arrow"
-              title="Cut this arrow"
+              aria-label={say('edge.cut')}
+              title={say('edge.cut')}
               onClick={() => deleteElements({ edges: [{ id }] })}
             >
               <Icon name="scissors" />

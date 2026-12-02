@@ -3,6 +3,7 @@ import { createShare } from '../../api/shares';
 import { encodeDesign } from '../../engine/share';
 import { href } from '../../router';
 import type { SavedDiagram } from '../../store';
+import { useT, type MessageKey } from '../../i18n';
 
 /** This page's address without the route, on whatever site Spark is hosted. */
 const siteUrl = () => `${window.location.origin}${window.location.pathname}`;
@@ -33,6 +34,7 @@ export function useEscape(onClose: () => void) {
  * whole design) while waiting or when the API can't be reached.
  */
 export function ShareDialog({ design, onClose }: { design: SavedDiagram; onClose: () => void }) {
+  const t = useT();
   const [code] = useState(() => encodeDesign(design));
   const [shortId, setShortId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -58,22 +60,19 @@ export function ShareDialog({ design, onClose }: { design: SavedDiagram; onClose
   const copy = () =>
     navigator.clipboard
       .writeText(link)
-      .then(() => setStatus('Copied! Paste it into an email or your class page.'))
+      .then(() => setStatus(t('share.copied')))
       .catch(() => {
         box.current?.select();
-        setStatus('Press Ctrl+C (or ⌘C) to copy the selected link.');
+        setStatus(t('share.copyByHand'));
       });
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal share-dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
         <div className="modal-scroll">
-          <p className="eyebrow">Share your design</p>
-          <h2 id="share-title">Send this to your team</h2>
-          <p className="muted">
-            Anyone with the link gets their own copy of this map, your notes, and your plan. Their changes don’t change
-            yours.
-          </p>
+          <p className="eyebrow">{t('share.eyebrow')}</p>
+          <h2 id="share-title">{t('share.title')}</h2>
+          <p className="muted">{t('share.body')}</p>
           <textarea
             id="share-link"
             ref={box}
@@ -81,20 +80,20 @@ export function ShareDialog({ design, onClose }: { design: SavedDiagram; onClose
             readOnly
             rows={3}
             value={link}
-            aria-label="Share link"
+            aria-label={t('share.link')}
             onFocus={(e) => e.currentTarget.select()}
           />
-          <p className="share-warn">Keep names and personal details out of your notes, since anyone with the link can read them.</p>
+          <p className="share-warn">{t('share.warn')}</p>
         </div>
         <div className="share-actions">
           <p className="muted small" aria-live="polite">
             {status}
           </p>
           <button className="btn btn-ghost" onClick={onClose}>
-            Close
+            {t('dialog.close')}
           </button>
           <button className="btn btn-primary" onClick={copy}>
-            Copy link
+            {t('share.copy')}
           </button>
         </div>
       </div>
@@ -109,53 +108,54 @@ export function ShareDialog({ design, onClose }: { design: SavedDiagram; onClose
  */
 export type SharedState = 'loading' | 'ready' | 'broken' | 'missing' | 'offline';
 
-const SHARED_PROBLEM: Record<'broken' | 'missing' | 'offline', { title: string; text: string }> = {
-  broken: { title: 'That link didn’t work', text: 'Part of it may be missing. Ask your teammate to copy the whole link again.' },
-  missing: { title: 'That link didn’t work', text: 'Spark couldn’t find this design. Ask your teammate to share it again.' },
-  offline: { title: 'That link can’t open right now', text: 'Spark can’t reach the internet at the moment. Try the link again soon.' },
+const SHARED_PROBLEM: Record<'broken' | 'missing' | 'offline', { title: MessageKey; text: MessageKey }> = {
+  broken: { title: 'shared.broken', text: 'shared.broken.body' },
+  missing: { title: 'shared.broken', text: 'shared.missing.body' },
+  offline: { title: 'shared.offline', text: 'shared.offline.body' },
 };
 
 /** Asks before a teammate's link replaces the map that's already here. */
 export function OpenShared({ state, onOpen, onClose }: { state: SharedState; onOpen: () => void; onClose: () => void }) {
   useEscape(onClose);
+  const t = useT();
   const problem = state === 'broken' || state === 'missing' || state === 'offline' ? SHARED_PROBLEM[state] : null;
   return (
     <div className="modal-backdrop">
       <div className="modal share-dialog" role="dialog" aria-modal="true" aria-labelledby="open-title">
         <div className="modal-scroll">
-          <p className="eyebrow">Shared design</p>
+          <p className="eyebrow">{t('shared.eyebrow')}</p>
           {state === 'loading' ? (
             <>
-              <h2 id="open-title">Getting your teammate’s design…</h2>
+              <h2 id="open-title">{t('shared.loading')}</h2>
               <p className="muted" aria-live="polite">
-                This takes a moment.
+                {t('shared.moment')}
               </p>
               <div className="modal-actions">
                 <button className="btn btn-ghost" onClick={onClose}>
-                  Keep my map
+                  {t('shared.keep')}
                 </button>
               </div>
             </>
           ) : !problem ? (
             <>
-              <h2 id="open-title">Open your teammate’s design?</h2>
-              <p className="muted">It replaces the map you have here. If you want to keep yours, share it first.</p>
+              <h2 id="open-title">{t('shared.open')}</h2>
+              <p className="muted">{t('shared.open.body')}</p>
               <div className="modal-actions">
                 <button className="btn btn-ghost" onClick={onClose}>
-                  Keep my map
+                  {t('shared.keep')}
                 </button>
                 <button className="btn btn-primary" onClick={onOpen} autoFocus>
-                  Open their design
+                  {t('shared.openTheirs')}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <h2 id="open-title">{problem.title}</h2>
-              <p className="muted">{problem.text}</p>
+              <h2 id="open-title">{t(problem.title)}</h2>
+              <p className="muted">{t(problem.text)}</p>
               <div className="modal-actions">
                 <button className="btn btn-primary" onClick={onClose} autoFocus>
-                  OK
+                  {t('shared.ok')}
                 </button>
               </div>
             </>

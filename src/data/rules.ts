@@ -1,7 +1,14 @@
+import { t, tx } from '../i18n';
 import { SERVICES, shortName } from './services';
 import type { EdgeKind, Rule, ServiceId } from './types';
 
-type R = [from: ServiceId, to: ServiceId, verb: string, simple: string, tech: string, kind?: EdgeKind];
+/** A sentence made from a pattern, kept as the pattern and its names so each language can word it its own way. */
+type Made = { text: string; vars: Record<string, string> };
+type Line = string | Made;
+type R = [from: ServiceId, to: ServiceId, verb: string, simple: Line, tech: Line, kind?: EdgeKind];
+
+const made = (text: string, vars: Record<string, string>): Made => ({ text, vars });
+const fillIn = (m: Made) => m.text.replace(/\{(\w+)\}/g, (_, k: string) => m.vars[k]);
 
 // Directional allow-list: requests flow from → to. Anything not listed can't connect.
 const TABLE: R[] = [
@@ -81,7 +88,7 @@ const workerTargets: [ServiceId, string, string, string][] = [
 const WORKERS = { lambda: 'Lambda', ec2: 'The EC2 server', ecs: 'ECS', eks: 'EKS' };
 for (const [worker, who] of Object.entries(WORKERS) as [ServiceId, string][]) {
   for (const [to, verb, simple, tech] of workerTargets) {
-    TABLE.push([worker, to, verb, `${who} ${simple}.`, `${tech}.`]);
+    TABLE.push([worker, to, verb, made(`{who} ${simple}.`, { who }), `${tech}.`]);
   }
 }
 
@@ -166,45 +173,47 @@ TABLE.push(
 );
 
 // Badge pieces don't carry requests: their control arrows pin a badge on the piece they point at.
-const BADGES: { from: ServiceId; to: ServiceId[]; verb: string; simple: (to: string) => string; tech: (to: string) => string }[] = [
+const BADGES: { from: ServiceId; to: ServiceId[]; verb: string; simple: string; tech: string }[] = [
   {
     from: 'iam',
     to: ['lambda', 'ec2', 'ecs', 'eks', 'agentcore', 'stepfunctions', 'apigw', 'glue', 'firehose', 'sagemaker'],
     verb: 'gives a permission badge to',
-    simple: (t) => `IAM gives ${t} a permission badge that lists what it’s allowed to do.`,
-    tech: (t) => `An IAM role grants ${t} least-privilege permissions to call other AWS services.`,
+    simple: 'IAM gives {name} a permission badge that lists what it’s allowed to do.',
+    tech: 'An IAM role grants {name} least-privilege permissions to call other AWS services.',
   },
   {
     from: 'secrets',
     to: ['lambda', 'ec2', 'ecs', 'eks', 'glue'],
     verb: 'hands passwords to',
-    simple: (t) => `Secrets Manager hands ${t} its passwords, so they never have to be written in the code.`,
-    tech: (t) => `${t} reads credentials at runtime with GetSecretValue instead of hard-coding them.`,
+    simple: 'Secrets Manager hands {name} its passwords, so they never have to be written in the code.',
+    tech: '{name} reads credentials at runtime with GetSecretValue instead of hard-coding them.',
   },
   {
     from: 'kms',
     to: ['s3', 'dynamodb', 'rds', 'aurora', 'sqs', 'sns', 'kinesis', 'redshift', 'opensearch'],
     verb: 'locks data in',
-    simple: (t) => `KMS locks the data in ${t}, so only allowed services can read it.`,
-    tech: (t) => `${t} encrypts data at rest with a customer managed KMS key.`,
+    simple: 'KMS locks the data in {name}, so only allowed services can read it.',
+    tech: '{name} encrypts data at rest with a customer managed KMS key.',
   },
   {
     from: 'shield',
     to: ['cloudfront', 'elb', 'route53'],
     verb: 'guards',
-    simple: (t) => `Shield guards ${t} against giant floods of fake traffic.`,
-    tech: (t) => `Shield Advanced protection on ${t}, with DDoS detection and mitigation.`,
+    simple: 'Shield guards {name} against giant floods of fake traffic.',
+    tech: 'Shield Advanced protection on {name}, with DDoS detection and mitigation.',
   },
   {
     from: 'fargate',
     to: ['ecs', 'eks'],
     verb: 'runs the containers for',
-    simple: (t) => `Fargate runs the containers for ${t}, so nobody has to look after servers.`,
-    tech: (t) => `The Fargate launch type runs ${t} workloads without managing EC2 instances.`,
+    simple: 'Fargate runs the containers for {name}, so nobody has to look after servers.',
+    tech: 'The Fargate launch type runs {name} workloads without managing EC2 instances.',
   },
 ];
 for (const b of BADGES) {
-  for (const to of b.to) TABLE.push([b.from, to, b.verb, b.simple(shortName(to)), b.tech(SERVICES[to].name), 'control']);
+  for (const to of b.to) {
+    TABLE.push([b.from, to, b.verb, made(b.simple, { name: shortName(to) }), made(b.tech, { name: SERVICES[to].name }), 'control']);
+  }
 }
 
 // Every AWS service reports its health to CloudWatch, and CloudTrail records every change to it.
@@ -216,8 +225,8 @@ for (const s of Object.values(SERVICES)) {
       s.id,
       'cloudwatch',
       'reports to',
-      `${shortName(s.id)} sends its health numbers to CloudWatch.`,
-      `${s.name} publishes metrics and logs to CloudWatch.`,
+      made('{name} sends its health numbers to CloudWatch.', { name: shortName(s.id) }),
+      made('{name} publishes metrics and logs to CloudWatch.', { name: s.name }),
       'monitor',
     ]);
   }
@@ -226,14 +235,33 @@ for (const s of Object.values(SERVICES)) {
       s.id,
       'cloudtrail',
       'is recorded in',
-      `Every change to ${shortName(s.id)} is written down in CloudTrail.`,
-      `API calls to ${s.name} are logged by CloudTrail.`,
+      made('Every change to {name} is written down in CloudTrail.', { name: shortName(s.id) }),
+      made('API calls to {name} are logged by CloudTrail.', { name: s.name }),
       'monitor',
     ]);
   }
 }
 
-export const RULES: Rule[] = TABLE.map(([from, to, verb, simple, tech, kind = 'data']) => ({ from, to, verb, simple, tech, kind }));
+const english = (l: Line) => (typeof l === 'string' ? l : fillIn(l));
+const pattern = (l: Line) => (typeof l === 'string' ? undefined : l);
+
+export const RULES: Rule[] = TABLE.map(([from, to, verb, simple, tech, kind = 'data']) => ({
+  from,
+  to,
+  verb,
+  kind,
+  simple: english(simple),
+  tech: english(tech),
+  made: pattern(simple) || pattern(tech) ? { simple: pattern(simple), tech: pattern(tech) } : undefined,
+}));
+
+/** The rule's sentence in the menu language: the plain one, or the technical one for Architects. */
+export function ruleLine(rule: Rule, tech: boolean): string {
+  const m = rule.made?.[tech ? 'tech' : 'simple'];
+  if (!m) return tx(tech ? rule.tech : rule.simple);
+  // {name} is a service name, which stays in English. {who} ("The EC2 server") is a few words to translate.
+  return tx(m.text, { ...m.vars, ...(m.vars.who ? { who: tx(m.vars.who) } : {}) });
+}
 
 const index = new Map<string, Rule>(RULES.map((r) => [`${r.from}>${r.to}`, r]));
 
@@ -259,7 +287,7 @@ export function sourcesOf(to: ServiceId): ServiceId[] {
 }
 
 /** Hand-written explanations for the mistakes students make most often. */
-const MISTAKES: { from?: ServiceId[]; to?: ServiceId[]; simple: string; tech: string }[] = [
+export const MISTAKES: { from?: ServiceId[]; to?: ServiceId[]; simple: string; tech: string }[] = [
   {
     from: ['users'],
     to: ['dynamodb', 'rds', 'aurora', 'elasticache', 'redshift', 'opensearch'],
@@ -315,19 +343,21 @@ export function explainRejection(from: ServiceId, to: ServiceId): Rejection {
   const back = findRule(to, from);
   if (back) {
     return {
-      simple: `This arrow points the wrong way. Try drawing it from ${shortName(to)} to ${shortName(from)}.`,
-      tech: `Draw it the other way: ${b.name} ${back.verb} ${a.name}.`,
+      simple: t('rule.wrongWay', { from: shortName(to), to: shortName(from) }),
+      tech: t('rule.otherWay', { from: b.name, verb: tx(back.verb), to: a.name }),
       suggestions: [],
     };
   }
 
   const suggestions = targetsOf(from, false);
   const hit = MISTAKES.find((m) => (!m.from || m.from.includes(from)) && (!m.to || m.to.includes(to)));
-  if (hit) return { simple: hit.simple, tech: hit.tech, suggestions };
+  if (hit) return { simple: tx(hit.simple), tech: tx(hit.tech), suggestions };
 
+  // "Users are the people using the app" reads "which is the people…" after "It doesn't send things to Users".
+  const toJob = tx(b.job);
   return {
-    simple: `${shortName(from)} ${a.job}. It doesn’t send things to ${shortName(to)}, which ${b.job.replace(/^are /, 'is ')}.`,
-    tech: `${a.name} has no integration that sends requests to ${b.name}.`,
+    simple: t('rule.noSend', { from: shortName(from), job: tx(a.job), to: shortName(to), toJob: toJob === b.job ? b.job.replace(/^are /, 'is ') : toJob }),
+    tech: t('rule.noIntegration', { from: a.name, to: b.name }),
     suggestions,
   };
 }

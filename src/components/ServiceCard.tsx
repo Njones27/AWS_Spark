@@ -5,6 +5,7 @@ import { ServiceChip } from './ServiceTip';
 import type { ServiceId } from '../data/types';
 import { useBand } from '../store';
 import { Icon } from './Icon';
+import { useT, useTx } from '../i18n';
 
 interface Props {
   service: ServiceId;
@@ -26,30 +27,32 @@ export function arrowTargets(service: ServiceId, architect: boolean, available?:
 /** How busy a piece can get, and the chips for what it can send arrows to. */
 export function ServiceLinks({ service, available }: { service: ServiceId; available?: ServiceId[] }) {
   const band = useBand();
+  const t = useT();
   const def = SERVICES[service];
   const { all, to, more } = arrowTargets(service, band === 'architect', available);
   return (
     <>
       {band !== 'explorer' && Number.isFinite(def.capacity) && def.category !== 'town' && (
         <p className="service-card-cap">
-          Can handle about <strong>{def.capacity}</strong> {band === 'architect' ? 'req/s' : 'visitors at once'} in this game.
+          {t(band === 'architect' ? 'card.capacity.reqs' : 'card.capacity.visitors', { count: def.capacity })}
         </p>
       )}
       {to.length > 0 ? (
         <div className="service-card-links">
-          <span>Can send arrows to</span>
+          <span>{t('card.sendsTo')}</span>
           <div>
-            {to.map((t) => (
-              <ServiceChip key={t} service={t} />
+            {to.map((s) => (
+              <ServiceChip key={s} service={s} />
             ))}
-            {more > 0 && <span className="chip chip-more">+{more} more</span>}
+            {more > 0 && <span className="chip chip-more">{t('card.more', { count: more })}</span>}
           </div>
         </div>
       ) : all.length > 0 ? (
-        <p className="service-card-end">It can send arrows to other pieces, but none of them are in this tray.</p>
+        <p className="service-card-end">{t('card.noneInTray')}</p>
       ) : (
         <p className="service-card-end">
-          <Icon name="flag" /> This is an end stop. Arrows go in, but not out.</p>
+          <Icon name="flag" /> {t('card.endStop')}
+        </p>
       )}
     </>
   );
@@ -58,22 +61,24 @@ export function ServiceLinks({ service, available }: { service: ServiceId; avail
 /** Info card for a selected piece: what it is, and what it can connect to. */
 export function ServiceCard({ service, label, available, onClose, children }: Props) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
   const def = SERVICES[service];
   return (
-    <section className={`service-card cat-${def.category}`} aria-label={`${def.name} info`}>
+    <section className={`service-card cat-${def.category}`} aria-label={t('card.info', { name: def.name })}>
       <header>
         <img src={iconUrl(service)} alt="" />
         <div>
-          <h3>{label ?? def.name}</h3>
+          <h3>{label ? tx(label) : def.name}</h3>
           {label && <p className="service-card-real">{def.name}</p>}
         </div>
         {onClose && (
-          <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <button className="icon-btn" aria-label={t('dialog.close')} onClick={onClose}>
             <Icon name="close" />
           </button>
         )}
       </header>
-      <p>{def.blurb[band]}</p>
+      <p>{tx(def.blurb[band])}</p>
       {children}
       <ServiceLinks service={service} available={available} />
     </section>

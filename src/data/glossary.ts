@@ -11,7 +11,7 @@ export interface Term {
   def: string;
 }
 
-const TERMS: (Term & { words: string[] })[] = [
+export const TERMS: (Term & { words: string[] })[] = [
   // ── the web ─────────────────────────────────────────────────
   {
     id: 'url', title: 'URL', words: ['URL', 'web address'],

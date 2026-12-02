@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { iconUrl } from '../../data/services';
+import { useT } from '../../i18n';
 import { parkedMotion, useReducedMotion } from '../../motion';
 
 /* Flat, Balance-style landscape pieces shared by the title screen, the level map, and the canvas zones. */
@@ -307,6 +308,7 @@ export function CloudZone({ width, height }: { width: number; height: number }) 
 }
 
 export function TownZone({ width, height }: { width: number; height: number }) {
+  const t = useT();
   return (
     <div className="zone zone-town" style={{ width, height }}>
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -318,7 +320,7 @@ export function TownZone({ width, height }: { width: number; height: number }) {
           <House x={width / 2} y={height - 44} s={0.8} roof="var(--roof-orange)" />
         </Rounded>
       </svg>
-      <div className="zone-tag zone-tag-town">Town</div>
+      <div className="zone-tag zone-tag-town">{t('zone.town')}</div>
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { pt } from './strings/pt';
 import { ru } from './strings/ru';
 import { zh } from './strings/zh';
 
-// The language the menus and title screen are shown in. Like the theme, it belongs to this device, not to the Builder
+// The language the whole app is shown in. Like the theme, it belongs to this device, not to the Builder
 // Key, so it lives in its own localStorage key. public/lang-boot.js sets <html lang dir> before the first paint so an
 // Arabic page never flashes left to right; this module keeps them in step with the menu.
 
@@ -69,46 +69,84 @@ export const langDef = (lang: Lang): LanguageDef => LANGUAGES.find((l) => l.id =
 
 /** The words for `key` in `lang`, with each {name} filled in from `vars`. Falls back to English. */
 export function translate(lang: Lang, key: MessageKey, vars?: Record<string, string | number>): string {
-  const text = MESSAGES[lang][key] ?? en[key];
-  if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
+  return fill(MESSAGES[lang][key] ?? en[key], vars);
 }
 
-let current: Lang = 'en';
+/** Level stories, service cards, arrow sentences and the rest of src/data, keyed by their English text. */
+export type Catalog = Record<string, string>;
+
+// Each language's catalog is its own file, fetched only when that language is picked. English needs none.
+const CATALOGS = import.meta.glob<Catalog>('./content/*.json', { import: 'default' });
+const loaded: Partial<Record<Lang, Catalog>> = { en: {} };
+
+export function loadCatalog(lang: Lang): Promise<Catalog> {
+  const ready = loaded[lang];
+  if (ready) return Promise.resolve(ready);
+  const load = CATALOGS[`./content/${lang}.json`];
+  if (!load) return Promise.resolve((loaded[lang] = {}));
+  return load().then(
+    (catalog) => (loaded[lang] = catalog),
+    // Offline, or the file vanished in a deploy: show the English words rather than nothing.
+    () => ({}),
+  );
+}
+
+const fill = (text: string, vars?: Record<string, string | number>) =>
+  vars ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole)) : text;
+
+/** `text` (English words from src/data) in the language's catalog, with each {name} filled in. Falls back to English. */
+export function translateContent(catalog: Catalog, text: string, vars?: Record<string, string | number>): string {
+  return fill(catalog[text] ?? text, vars);
+}
+
+interface State {
+  lang: Lang;
+  content: Catalog;
+}
+
+let state: State = { lang: 'en', content: {} };
+let wanted: Lang = 'en';
 const listeners = new Set<() => void>();
 
-function apply(lang: Lang) {
-  if (typeof document !== 'undefined') {
-    const def = langDef(lang);
-    document.documentElement.lang = def.tag;
-    document.documentElement.dir = def.dir;
-  }
-  if (lang === current) return;
-  current = lang;
-  listeners.forEach((l) => l());
+function tagHtml(lang: Lang) {
+  if (typeof document === 'undefined') return;
+  const def = langDef(lang);
+  document.documentElement.lang = def.tag;
+  document.documentElement.dir = def.dir;
 }
 
-/** Read the saved choice (or the browser's language) and tag <html>. Call once at start-up. */
-export function startLangWatch() {
+/** Switches once the language's catalog is in, so the menus and the levels change together. */
+function apply(lang: Lang): Promise<void> {
+  wanted = lang;
+  tagHtml(lang);
+  return loadCatalog(lang).then((content) => {
+    if (wanted !== lang || (state.lang === lang && state.content === content)) return;
+    state = { lang, content };
+    listeners.forEach((l) => l());
+  });
+}
+
+/** Read the saved choice (or the browser's language), tag <html>, and fetch its words. Call once at start-up. */
+export function startLangWatch(): Promise<void> {
   let saved: Lang | null = null;
   try {
     saved = parseLang(localStorage.getItem(LANG_KEY));
   } catch {
     // Storage is blocked, so follow the browser.
   }
-  apply(saved ?? detectLang(typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]));
+  return apply(saved ?? detectLang(typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]));
 }
 
-export function setLang(next: Lang) {
+export function setLang(next: Lang): Promise<void> {
   try {
     localStorage.setItem(LANG_KEY, next);
   } catch {
     // Not saved; the choice still lasts until the tab closes.
   }
-  apply(next);
+  return apply(next);
 }
 
-export const getLang = () => current;
+export const getLang = () => state.lang;
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
@@ -117,14 +155,31 @@ function subscribe(cb: () => void) {
   };
 }
 
+const getState = () => state;
+const useI18n = () => useSyncExternalStore(subscribe, getState, getState);
+
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, getLang, getLang);
+  return useI18n().lang;
 }
 
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
+export type Tx = (text: string, vars?: Record<string, string | number>) => string;
 
 /** `t('home.story')` in the language picked in the menu. Re-renders when the language changes. */
 export function useT(): T {
-  const lang = useLang();
+  const { lang } = useI18n();
   return (key, vars) => translate(lang, key, vars);
 }
+
+/** `tx(level.title)`: words from src/data in the language picked in the menu. Re-renders when the language changes. */
+export function useTx(): Tx {
+  const { content } = useI18n();
+  return (text, vars) => translateContent(content, text, vars);
+}
+
+/**
+ * The same, for code outside components (sentence builders in src/engine and src/data). The component that shows the
+ * result must itself call useT() or useTx(), so it re-renders when the language changes.
+ */
+export const t: T = (key, vars) => translate(state.lang, key, vars);
+export const tx: Tx = (text, vars) => translateContent(state.content, text, vars);

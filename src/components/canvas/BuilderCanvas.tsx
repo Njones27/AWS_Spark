@@ -36,6 +36,7 @@ import { useBand } from '../../store';
 import { CloudZone, TownZone } from '../art/Scenery';
 import { Sparky } from '../art/Sparky';
 import { Icon } from '../Icon';
+import { t as say, useT } from '../../i18n';
 import { FlowEdge } from './FlowEdge';
 import {
   displayName,
@@ -91,6 +92,7 @@ const ROOM_ABOVE = 200;
 
 /** A tip that points at one piece and follows it around the map. */
 function AnchoredBubble({ bubble, onClose }: { bubble: Bubble; onClose: () => void }) {
+  const t = useT();
   const anchor = useStore((s): Anchor | null => {
     const n = s.nodeLookup.get(bubble.nodeId);
     if (!n) return null;
@@ -121,14 +123,14 @@ function AnchoredBubble({ bubble, onClose }: { bubble: Bubble; onClose: () => vo
       <div className="bubble-head">
         <Sparky mood="worried" size={46} bob={false} />
         <strong>{bubble.title}</strong>
-        <button className="bubble-close" aria-label="Close" onClick={onClose}>
+        <button className="bubble-close" aria-label={t('dialog.close')} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
       <p>{bubble.text}</p>
       {bubble.suggestions.length > 0 && (
         <div className="bubble-try">
-          <span>Try connecting it to:</span>
+          <span>{t('canvas.tryConnecting')}</span>
           {bubble.suggestions.map((sid) => (
             <ServiceChip key={sid} service={sid} />
           ))}
@@ -164,6 +166,7 @@ function PieceToolbar({
   onRemove: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const anchor = useStore((s): Anchor | null => {
     const n = s.nodeLookup.get(nodeId);
     if (!n) return null;
@@ -191,18 +194,18 @@ function PieceToolbar({
     >
       {linking ? (
         <button className="piece-tool piece-done" onClick={onDone}>
-          <Icon name="check" /> Done
+          <Icon name="check" /> {t('canvas.done')}
         </button>
       ) : (
         <>
           {canSend && (
             <button className="piece-tool piece-connect" onClick={onConnectClick}>
-              <Icon name="arrow" /> Connect
+              <Icon name="arrow" /> {t('canvas.connect')}
             </button>
           )}
           {canRemove && (
             <button className="piece-tool piece-trash" onClick={onRemove}>
-              <Icon name="trash" /> Trash
+              <Icon name="trash" /> {t('canvas.trash')}
             </button>
           )}
         </>
@@ -213,6 +216,7 @@ function PieceToolbar({
 
 /** "Are you sure?" before a piece goes in the trash, since its arrows go with it. */
 function TrashConfirm({ name, onCancel, onConfirm }: { name: string; onCancel: () => void; onConfirm: () => void }) {
+  const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
     window.addEventListener('keydown', onKey);
@@ -221,14 +225,14 @@ function TrashConfirm({ name, onCancel, onConfirm }: { name: string; onCancel: (
   return (
     <div className="modal-backdrop in-canvas" onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="modal trash-confirm" role="alertdialog" aria-modal="true" aria-labelledby="trash-title" aria-describedby="trash-text">
-        <h2 id="trash-title">Trash {name}?</h2>
-        <p id="trash-text">Are you sure? This will delete it from your map, along with any arrows going in or out of it.</p>
+        <h2 id="trash-title">{t('canvas.trashTitle', { name })}</h2>
+        <p id="trash-text">{t('canvas.trashBody')}</p>
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={onCancel} autoFocus>
-            Keep it
+            {t('key.confirm.keepIt')}
           </button>
           <button className="btn btn-primary" onClick={onConfirm}>
-            <Icon name="trash" /> Yes, delete it
+            <Icon name="trash" /> {t('canvas.yesDelete')}
           </button>
         </div>
       </div>
@@ -267,6 +271,8 @@ export function BuilderCanvas({
   children,
 }: Props) {
   const band = useBand();
+  const t = useT();
+  const fitLabel = t('canvas.fit');
   const { device, sideways } = useDevice();
   const phone = device === 'phone';
   const { getNode, getNodes, getEdges, getInternalNode, deleteElements, fitView, getViewport, setViewport } = useReactFlow<
@@ -393,19 +399,13 @@ export function BuilderCanvas({
       if (!s || !t) return;
       const check = checkConnection(getEdges(), s, t);
       if (check.ok) return;
-      if (check.kind === 'duplicate') explainAt(t.id, 'Already connected!', 'There’s already an arrow between these two.');
+      if (check.kind === 'duplicate') explainAt(t.id, say('canvas.duplicate'), say('canvas.duplicate.body'));
       else if (check.kind === 'cycle')
-        explainAt(
-          t.id,
-          'That would make a loop!',
-          band === 'architect'
-            ? 'This edge would create a cycle, and requests could bounce around forever. Keep the flow one-way.'
-            : 'Requests would go round and round forever. Arrows should keep moving forward.',
-        );
+        explainAt(t.id, say('canvas.loop'), band === 'architect' ? say('canvas.loop.tech') : say('canvas.loop.simple'));
       else if (check.rejection)
         explainAt(
           t.id,
-          'Hmm, those don’t fit together',
+          say('canvas.noFit'),
           band === 'architect' ? check.rejection.tech : check.rejection.simple,
           check.rejection.suggestions.filter((sid) => !available || available.includes(sid)).slice(0, 4),
         );
@@ -530,6 +530,16 @@ export function BuilderCanvas({
         <div ref={wrap} className={`canvas ${dragging || clicking ? 'is-connecting' : ''} ${linking ? 'is-linking' : ''} ${sim.running ? 'is-running' : ''}`}>
           <ReactFlow<AppNode, AppEdge>
             colorMode={theme}
+            ariaLabelConfig={{
+              'node.a11yDescription.default': t('canvas.a11y.node'),
+              'node.a11yDescription.keyboardDisabled': t('canvas.a11y.node'),
+              'edge.a11yDescription.default': t('canvas.a11y.edge'),
+              'controls.ariaLabel': t('canvas.a11y.controls'),
+              'controls.zoomIn.ariaLabel': t('canvas.a11y.zoomIn'),
+              'controls.zoomOut.ariaLabel': t('canvas.a11y.zoomOut'),
+              'controls.fitView.ariaLabel': fitLabel,
+              'handle.ariaLabel': t('canvas.a11y.handle'),
+            }}
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
@@ -591,8 +601,8 @@ export function BuilderCanvas({
             >
               <ControlButton
                 className="react-flow__controls-fitview"
-                title="Fit the whole map on screen"
-                aria-label="Fit the whole map on screen"
+                title={fitLabel}
+                aria-label={fitLabel}
                 onClick={() => {
                   moved.current = false;
                   fit(200);

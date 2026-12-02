@@ -29,6 +29,8 @@ import { simulate } from '../engine/simulate';
 import { href } from '../router';
 import { useApp, useBand, type PlanInfo, type SavedDiagram } from '../store';
 import { Icon } from '../components/Icon';
+import { useLang, useT, useTx } from '../i18n';
+import type { Starter } from '../data/starters';
 
 const EMPTY_PLAN: PlanInfo = { title: '', uses: {} };
 
@@ -36,6 +38,16 @@ const EMPTY_PLAN: PlanInfo = { title: '', uses: {} };
 function clearShareLink() {
   window.history.replaceState(null, '', `${window.location.pathname}#/playground`);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+/** A starter plan with its group names and goal in the menu language, since the team will edit them as their own. */
+function inLanguage(starter: Starter, tx: (text: string) => string): SavedDiagram {
+  const d = starter.diagram;
+  return {
+    ...d,
+    nodes: d.nodes.map((n) => (n.label ? { ...n, label: tx(n.label) } : n)),
+    goal: d.goal && { what: tx(d.goal.what) },
+  };
 }
 
 /** A teammate's design from a share code, ready to ask about. */
@@ -55,6 +67,9 @@ export function Playground({ share, shareId }: { share?: string; shareId?: strin
 
 function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string }) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
+  const lang = useLang();
   const savePlayground = useApp((s) => s.savePlayground);
   const init = useCallback(() => fromSaved(useApp.getState().playground), []);
   const d = useDiagram(init);
@@ -128,8 +143,8 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
       savePlayground(saved);
     };
     pendingSave.current = save;
-    const t = window.setTimeout(save, 400);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(save, 400);
+    return () => window.clearTimeout(timer);
   }, [d.nodes, d.edges, plan, goal, savePlayground]);
   useEffect(() => {
     const saveNow = () => pendingSave.current?.();
@@ -183,7 +198,7 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
   const problem = sim ? topProblem(sim, nameOf, band) : null;
 
   const q = query.trim().toLowerCase();
-  const visible = catalog.filter((s) => !q || [s.name, s.job].some((t) => t.toLowerCase().includes(q)));
+  const visible = catalog.filter((s) => !q || [s.name, s.job, tx(s.job)].some((w) => w.toLowerCase().includes(q)));
 
   /** Replaces the whole map, plan, and goal (Clear, a starter, or a teammate's link). */
   const load = (saved: SavedDiagram | null) => {
@@ -198,7 +213,7 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
   const demand = sources.reduce((a, n) => a + (n.data.source?.demand ?? 0), 0);
   const groups = [...new Set(sources.map((n) => displayName(n.data).main))];
   // One group is named; several groups together are just "people".
-  const who = groups.length === 1 ? groups[0] : 'people';
+  const who = groups.length === 1 ? groups[0] : t('play.people');
   const questions = useMemo(
     () =>
       showJudge
@@ -210,7 +225,8 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
         : [],
     // `pieces` is derived from d.nodes on every render, so depend on d.nodes itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showJudge, d.nodes, d.edges, band],
+    // The questions are worded in the menu language, so a language change words them again.
+    [showJudge, d.nodes, d.edges, band, lang],
   );
 
   const setPiece = (id: string, patch: Partial<PieceData>) =>
@@ -233,7 +249,7 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
       <section className="source-controls">
         <label>
           <span>
-            <Icon name="users" /> Visitors <strong>{source.demand}</strong>
+            <Icon name="users" /> {t('play.visitors')} <strong>{source.demand}</strong>
           </span>
           <input
             type="range"
@@ -246,7 +262,7 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
         </label>
         <label>
           <span>
-            <Icon name="bot" /> Gremlin bots <strong>{source.bots ?? 0}</strong>
+            <Icon name="bot" /> {t('play.bots')} <strong>{source.bots ?? 0}</strong>
           </span>
           <input
             type="range"
@@ -270,11 +286,11 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
     >
       {running ? (
         <>
-          <Icon name="stop" /> Stop
+          <Icon name="stop" /> {t('level.stop')}
         </>
       ) : (
         <>
-          <Icon name="play" /> Run
+          <Icon name="play" /> {t('level.run')}
         </>
       )}
     </button>
@@ -284,25 +300,25 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
       <input
         className="search"
         type="search"
-        placeholder={band === 'explorer' ? 'Find a piece…' : 'Search services…'}
+        placeholder={band === 'explorer' ? t('play.find') : t('play.search')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       <p className="muted small">
         {/* On a phone the catalog scrolls up and down, so a drag up to the map would scroll it instead. */}
-        {phone ? 'Tap a piece to drop it on the map.' : 'Drag a piece onto the map, or tap it to drop it in.'}
+        {phone ? t('play.tapToDrop') : t('play.dragToDrop')}
       </p>
       {CATEGORIES.map((c) => {
         const items = visible.filter((s) => s.category === c.id);
         if (!items.length) return null;
         return (
           <section key={c.id} className={`catalog-group cat-${c.id}`}>
-            <h4>{c.label}</h4>
+            <h4>{tx(c.label)}</h4>
             <PieceDock
               size="sm"
               items={items.map((s) => ({ service: s.id }))}
               onDrop={(service, at) =>
-                drop(service, at, service === 'users' ? { label: DEFAULT_TOWN_LABEL, source: DEFAULT_SOURCE } : undefined) &&
+                drop(service, at, service === 'users' ? { label: tx(DEFAULT_TOWN_LABEL), source: DEFAULT_SOURCE } : undefined) &&
                 setPiecesOpen(false)
               }
               onDragChange={setDragging}
@@ -315,52 +331,52 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
 
   return (
     <div className="screen playground-screen">
-      <TopBar back={{ href: href.home, label: 'Home' }} title="Playground">
+      <TopBar back={{ href: href.home, label: t('map.home') }} title={t('home.playground')}>
         <button
           className="btn btn-ghost"
-          title="Clear"
-          aria-label="Clear"
+          title={t('play.clear')}
+          aria-label={t('play.clear')}
           onClick={() => {
-            if (!window.confirm('Clear the playground and start fresh?')) return;
+            if (!window.confirm(t('play.clearConfirm'))) return;
             load(null);
             setShowStarters(true);
           }}
         >
           <Icon name="broom" />
-          <span className="btn-label">Clear</span>
+          <span className="btn-label">{t('play.clear')}</span>
         </button>
-        <button className="btn btn-ghost" title="Starters" aria-label="Starters" onClick={() => setShowStarters(true)}>
+        <button className="btn btn-ghost" title={t('play.starters')} aria-label={t('play.starters')} onClick={() => setShowStarters(true)}>
           <Icon name="sparkles" />
-          <span className="btn-label">Starters</span>
+          <span className="btn-label">{t('play.starters')}</span>
         </button>
         <button
           className="btn btn-ghost"
           aria-pressed={showJudge}
-          title="Judge practice"
-          aria-label="Judge practice"
+          title={t('play.judge')}
+          aria-label={t('play.judge')}
           onClick={() => {
             setSelected(null);
             setShowJudge((j) => !j);
           }}
         >
           <Icon name="mic" />
-          <span className="btn-label">Judge practice</span>
+          <span className="btn-label">{t('play.judge')}</span>
         </button>
-        <button className="btn btn-ghost" title="Share" aria-label="Share" onClick={() => setShowShare(true)}>
+        <button className="btn btn-ghost" title={t('play.share')} aria-label={t('play.share')} onClick={() => setShowShare(true)}>
           <Icon name="link" />
-          <span className="btn-label">Share</span>
+          <span className="btn-label">{t('play.share')}</span>
         </button>
         {!phone && (
-          <button className="btn btn-primary" title="Our AWS plan" aria-label="Our AWS plan" onClick={openPlan}>
+          <button className="btn btn-primary" title={t('play.plan')} aria-label={t('play.plan')} onClick={openPlan}>
             <Icon name="doc" />
-            <span className="btn-label btn-label-main">Our AWS plan</span>
+            <span className="btn-label btn-label-main">{t('play.plan')}</span>
           </button>
         )}
       </TopBar>
 
       <div className="play-body">
         {!phone && (
-          <SidePanel id="playground" label="Pieces" width={window.innerWidth <= 900 ? 220 : 260} className="catalog">
+          <SidePanel id="playground" label={t('level.pieces')} width={window.innerWidth <= 900 ? 220 : 260} className="catalog">
             {pieceList}
           </SidePanel>
         )}
@@ -394,16 +410,16 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
                 <Sparky mood={problem ? 'worried' : 'cheer'} size={52} bob={false} />
                 <div>
                   <strong>
-                    {totals.demand ? Math.round((totals.ok / totals.demand) * 100) : 0}% of requests answered
+                    {t('play.answered', { percent: totals.demand ? Math.round((totals.ok / totals.demand) * 100) : 0 })}
                   </strong>
-                  <span>{problem ? problem.text : 'Everything flows. Nice system!'}</span>
+                  <span>{problem ? problem.text : t('play.allFlows')}</span>
                 </div>
               </div>
             )}
             {!phone && runButton}
           </div>
           {piecesOpen && (
-            <Sheet title="Pieces" hidden={dragging} onClose={() => setPiecesOpen(false)}>
+            <Sheet title={t('level.pieces')} hidden={dragging} onClose={() => setPiecesOpen(false)}>
               <div className="sheet-body catalog-sheet">{pieceList}</div>
             </Sheet>
           )}
@@ -443,12 +459,12 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
       </div>
 
       {phone && (
-        <nav className="phone-bar" aria-label="Playground tools">
+        <nav className="phone-bar" aria-label={t('play.tools')}>
           <button className="phone-tab" aria-pressed={piecesOpen} onClick={() => setPiecesOpen((o) => !o)}>
-            <Icon name="puzzle" /> Pieces
+            <Icon name="puzzle" /> {t('level.pieces')}
           </button>
           <button className="phone-tab" onClick={openPlan}>
-            <Icon name="doc" /> Our plan
+            <Icon name="doc" /> {t('play.planShort')}
           </button>
           {runButton}
         </nav>
@@ -479,8 +495,8 @@ function PlaygroundInner({ share, shareId }: { share?: string; shareId?: string 
         <StarterPicker
           onClose={() => setShowStarters(false)}
           onPick={(starter) => {
-            if (!isBlank(toSaved(d.nodes, d.edges, { plan, goal })) && !window.confirm('Replace your map with this starter plan?')) return;
-            load(starter.diagram);
+            if (!isBlank(toSaved(d.nodes, d.edges, { plan, goal })) && !window.confirm(t('play.replaceConfirm'))) return;
+            load(inLanguage(starter, tx));
             setShowStarters(false);
           }}
         />

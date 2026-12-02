@@ -54,11 +54,15 @@ appSync.start();
 startDeviceWatch();
 // Keeps data-theme="light" or "dark" on <html> in step with the Theme menu and the device setting.
 startThemeWatch();
-// Keeps <html lang dir> in step with the Language menu (Arabic reads right to left).
-startLangWatch();
+// Keeps <html lang dir> in step with the Language menu (Arabic reads right to left), and fetches that language's words.
+// The first paint waits for them (but never long), so a Spanish student doesn't see the levels flash by in English.
+const langReady = startLangWatch();
+const giveUp = new Promise<void>((resolve) => window.setTimeout(resolve, 1500));
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+void Promise.race([langReady, giveUp]).then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );
