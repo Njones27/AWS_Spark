@@ -108,11 +108,15 @@ let state: State = { lang: 'en', content: {} };
 let wanted: Lang = 'en';
 const listeners = new Set<() => void>();
 
+// The backend type-checks shared game code without the browser's types, so reach the page through a small shape.
+type Page = { documentElement: { lang: string; dir: string } };
+
 function tagHtml(lang: Lang) {
-  if (typeof document === 'undefined') return;
+  const page = (globalThis as { document?: Page }).document;
+  if (!page) return;
   const def = langDef(lang);
-  document.documentElement.lang = def.tag;
-  document.documentElement.dir = def.dir;
+  page.documentElement.lang = def.tag;
+  page.documentElement.dir = def.dir;
 }
 
 /** Switches once the language's catalog is in, so the menus and the levels change together. */
