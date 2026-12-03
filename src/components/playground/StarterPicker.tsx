@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { iconUrl, SERVICES } from '../../data/services';
+import { iconUrl, serviceName } from '../../data/services';
 import { STARTERS, type Starter } from '../../data/starters';
 import { Sparky } from '../art/Sparky';
 import { useEscape } from './ShareDialog';
 import { Icon } from '../Icon';
+import { useT, useTx } from '../../i18n';
 
 interface Props {
   onPick: (starter: Starter) => void;
@@ -12,6 +13,8 @@ interface Props {
 
 /** "What are you building?" Picks a working first plan for the team's kind of problem. */
 export function StarterPicker({ onPick, onClose }: Props) {
+  const t = useT();
+  const tx = useTx();
   const [picked, setPicked] = useState<string>(STARTERS[1].id);
   const starter = STARTERS.find((s) => s.id === picked)!;
 
@@ -34,14 +37,12 @@ export function StarterPicker({ onPick, onClose }: Props) {
           <div className="starter-head">
             <Sparky mood="happy" size={64} bob={false} />
             <div>
-              <p className="eyebrow">Start from a plan</p>
-              <h2 id="starter-title">What are you building?</h2>
+              <p className="eyebrow">{t('starter.eyebrow')}</p>
+              <h2 id="starter-title">{t('starter.title')}</h2>
             </div>
           </div>
-          <p className="muted">
-            Pick the kind of problem your team is solving. Spark sets up a plan that works, and you change it from there.
-          </p>
-          <div className="starter-grid" role="radiogroup" aria-label="Kinds of problems">
+          <p className="muted">{t('starter.body')}</p>
+          <div className="starter-grid" role="radiogroup" aria-label={t('starter.kinds')}>
             {STARTERS.map((s) => (
               <button
                 key={s.id}
@@ -52,8 +53,8 @@ export function StarterPicker({ onPick, onClose }: Props) {
                 onClick={() => setPicked(s.id)}
                 onDoubleClick={() => onPick(s)}
               >
-                <strong>{s.title}</strong>
-                <small>{s.examples}</small>
+                <strong>{tx(s.title)}</strong>
+                <small>{tx(s.examples)}</small>
                 <Chain starter={s} />
               </button>
             ))}
@@ -61,10 +62,10 @@ export function StarterPicker({ onPick, onClose }: Props) {
         </div>
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={onClose}>
-            Start with a blank map
+            {t('starter.blank')}
           </button>
           <button className="btn btn-primary" onClick={() => onPick(starter)}>
-            Start with this plan <Icon name="play" />
+            {t('starter.pick')} <Icon name="play" />
           </button>
         </div>
       </div>
@@ -76,7 +77,7 @@ export function StarterPicker({ onPick, onClose }: Props) {
 function Chain({ starter }: { starter: Starter }) {
   const { nodes, edges } = starter.diagram;
   return (
-    <span className="starter-chain" aria-label={nodes.map((n) => SERVICES[n.service].name).join(', ')}>
+    <span className="starter-chain" aria-label={nodes.map((n) => serviceName(n.service)).join(', ')}>
       {nodes.map((n, i) => {
         const fed = i > 0 && edges.some((e) => e.source === nodes[i - 1].id && e.target === n.id);
         return (

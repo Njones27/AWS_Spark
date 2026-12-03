@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { iconUrl, SERVICES, shortName } from '../../data/services';
+import { iconUrl, serviceName, shortName } from '../../data/services';
 import type { ServiceId } from '../../data/types';
 import { useServiceTip } from '../ServiceTip';
+import { useT } from '../../i18n';
 
 export interface DockItemSpec {
   service: ServiceId;
@@ -27,7 +28,7 @@ function DockItem({
   onDragChange?: DragChange;
   size: 'lg' | 'sm';
 }) {
-  const def = SERVICES[item.service];
+  const t = useT();
   const { props: tipProps, tip } = useServiceTip(item.service);
   const start = useRef<{ x: number; y: number } | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
@@ -77,7 +78,7 @@ function DockItem({
         onLostPointerCapture={cancel}
         // Keyboard activation (pointer clicks are handled on pointer-up).
         onClick={(e) => e.detail === 0 && !empty && onDrop(item.service, null)}
-        aria-label={`Add ${def.name}${item.left !== undefined ? `, ${item.left} left` : ''}`}
+        aria-label={item.left !== undefined ? t('dock.addLeft', { name: serviceName(item.service), count: item.left }) : t('dock.add', { name: serviceName(item.service) })}
         aria-describedby={tipProps['aria-describedby']}
         onPointerEnter={tipProps.onPointerEnter}
         onPointerLeave={tipProps.onPointerLeave}
@@ -87,7 +88,7 @@ function DockItem({
         <img src={iconUrl(item.service)} alt="" draggable={false} />
         <span className="dock-name">{shortName(item.service)}</span>
         {item.left !== undefined && <span className="dock-count">×{item.left}</span>}
-        {item.isNew && <span className="dock-new">new</span>}
+        {item.isNew && <span className="dock-new">{t('dock.new')}</span>}
       </button>
       {tip}
       {ghost &&

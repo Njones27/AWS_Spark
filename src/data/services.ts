@@ -1,3 +1,4 @@
+import { tx } from '../i18n/core';
 import type { Band, Category, ServiceDef, ServiceId } from './types';
 
 const INF = Number.POSITIVE_INFINITY;
@@ -525,8 +526,12 @@ export const SERVICE_LIST = list;
 export const playgroundCatalog = (band: Band): ServiceDef[] =>
   band === 'explorer' ? list.filter((s) => s.basic) : list;
 
+/** The full name to show. AWS names stay in English, like the real console, but the town pieces (Users, Mobile devices) are translated. */
+export const serviceName = (id: ServiceId): string =>
+  SERVICES[id].category === 'town' ? tx(SERVICES[id].name) : SERVICES[id].name;
+
 /** The name without its "Amazon " or "AWS " prefix, e.g. "S3". */
-export const shortName = (id: ServiceId): string => SERVICES[id].name.replace(/^(Amazon|AWS) /, '');
+export const shortName = (id: ServiceId): string => serviceName(id).replace(/^(Amazon|AWS) /, '');
 
 export const CATEGORIES: { id: Category; label: string; icon?: string }[] = [
   { id: 'town', label: 'Town' },

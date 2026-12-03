@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { detectLang, LANG_KEY, LANGUAGES, MESSAGES, parseLang, translate } from '.';
+import { detectLang, formatMoney, formatNumber, LANG_KEY, LANGUAGES, MESSAGES, parseLang, translate } from '.';
 import { en, type MessageKey } from './strings/en';
 
 const keys = Object.keys(en) as MessageKey[];
@@ -36,6 +36,20 @@ describe('translate', () => {
   it('fills in placeholders', () => {
     expect(translate('en', 'home.levelsDone', { done: 3, total: 15 })).toBe('3 of 15 levels done');
     expect(translate('es', 'home.levelsDone', { done: 3, total: 15 })).toBe('3 de 15 niveles completados');
+  });
+
+  it('writes numbers the language’s way, always with Western digits', () => {
+    expect(translate('en', 'level.demand.visitors', { count: 1200 })).toBe('1,200 visitors');
+    expect(translate('de', 'level.demand.reqs', { count: 1200 })).toBe('1.200 Anfr./s');
+    expect(formatNumber(1234.5, 'fr')).toMatch(/^1\s234,5$/u);
+    for (const lang of ['ar', 'hi'] as const) expect(formatNumber(1234567, lang)).toMatch(/^[\d,.\s]+$/u);
+    expect(formatMoney(3000, 'en')).toBe('$3,000');
+    expect(formatMoney(3000, 'de')).toMatch(/^3\.000\s\$$/u);
+  });
+
+  it('translates the req/s unit', () => {
+    expect(translate('ko', 'level.demand.reqs', { count: 20 })).toBe('20 요청/초');
+    for (const l of LANGUAGES) expect(translate(l.id, 'unit.reqs').length).toBeGreaterThan(0);
   });
 });
 

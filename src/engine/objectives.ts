@@ -1,7 +1,8 @@
 import { COST, money } from '../data/costs';
+import { t, tx } from '../i18n/core';
 import type { Level } from '../data/levels';
 import { findRule } from '../data/rules';
-import { SERVICES } from '../data/services';
+import { SERVICES, serviceName } from '../data/services';
 import type { ServiceId } from '../data/types';
 import { AUTOSCALE_FACTOR, type SimEdge, type SimNode, type SimResult } from './simulate';
 
@@ -40,7 +41,7 @@ export function checkObjectives(level: Level, nodes: SimNode[], edges: SimEdge[]
   const nameOf = (key: string) => {
     const label = level.nodes.find((n) => n.id === key)?.label;
     const svc = byId.get(key)?.service ?? key;
-    return label ?? (svc in SERVICES ? SERVICES[svc as ServiceId].name : key);
+    return label ? tx(label) : svc in SERVICES ? serviceName(svc as ServiceId) : key;
   };
   const out: Objective[] = [];
 
@@ -48,10 +49,10 @@ export function checkObjectives(level: Level, nodes: SimNode[], edges: SimEdge[]
     const cost = costOf(nodes, edges);
     out.push({
       id: 'budget',
-      label: `Budget: ${money(level.budget)}/month`,
+      label: t('goal.budget', { budget: money(level.budget) }),
       ok: cost <= level.budget,
-      detail: `${money(cost)} of ${money(level.budget)}`,
-      fail: `Everything works, but it costs ${money(cost)} a month and the budget is ${money(level.budget)}. Find a cheaper design, or delete pieces you no longer use.`,
+      detail: t('goal.budgetDetail', { cost: money(cost), budget: money(level.budget) }),
+      fail: t('goal.budgetFail', { cost: money(cost), budget: money(level.budget) }),
     });
   }
 
@@ -60,10 +61,10 @@ export function checkObjectives(level: Level, nodes: SimNode[], edges: SimEdge[]
     const max = level.maxBacklog;
     out.push({
       id: 'backlog',
-      label: max ? `Queue backlog grows by at most ${max} req/s` : 'Every queue drains (no backlog)',
+      label: max ? t('goal.backlogMax', { max }) : t('goal.backlogNone'),
       ok: backlog === null ? null : backlog <= max + 1e-6,
-      detail: backlog === null ? undefined : `${Math.round(backlog)} req/s piling up`,
-      fail: `No requests were dropped, but ${Math.round(backlog ?? 0)} req/s pile up in the queue every second. It will never catch up. Add consumer capacity behind the queue.`,
+      detail: backlog === null ? undefined : t('goal.backlogDetail', { count: Math.round(backlog) }),
+      fail: t('goal.backlogFail', { count: Math.round(backlog ?? 0) }),
     });
   }
 
@@ -75,9 +76,9 @@ export function checkObjectives(level: Level, nodes: SimNode[], edges: SimEdge[]
     });
     out.push({
       id: `req${i}`,
-      label: r.label,
+      label: tx(r.label),
       ok,
-      fail: `Still missing: ${r.label}. Draw an arrow from ${nameOf(r.from)} to ${nameOf(r.to)}.`,
+      fail: t('goal.requireFail', { what: tx(r.label), from: nameOf(r.from), to: nameOf(r.to) }),
     });
   }
 
