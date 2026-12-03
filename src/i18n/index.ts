@@ -103,6 +103,6 @@ export function useT(): T {
 
 /** `tx(level.title)`: words from src/data in the language picked in the menu. Re-renders when the language changes. */
 export function useTx(): Tx {
-  const { content } = useI18n();
-  return (text, vars) => translateContent(content, text, vars);
+  const { content, lang } = useI18n();
+  return (text, vars) => translateContent(content, text, vars, lang);
 }

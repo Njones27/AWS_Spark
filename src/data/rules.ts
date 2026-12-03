@@ -1,5 +1,5 @@
 import { t, tx } from '../i18n/core';
-import { SERVICES, shortName } from './services';
+import { SERVICES, serviceName, shortName } from './services';
 import type { EdgeKind, Rule, ServiceId } from './types';
 
 /** A sentence made from a pattern, kept as the pattern and its names so each language can word it its own way. */
@@ -344,7 +344,7 @@ export function explainRejection(from: ServiceId, to: ServiceId): Rejection {
   if (back) {
     return {
       simple: t('rule.wrongWay', { from: shortName(to), to: shortName(from) }),
-      tech: t('rule.otherWay', { from: b.name, verb: tx(back.verb), to: a.name }),
+      tech: t('rule.otherWay', { from: serviceName(to), verb: tx(back.verb), to: serviceName(from) }),
       suggestions: [],
     };
   }
@@ -357,7 +357,7 @@ export function explainRejection(from: ServiceId, to: ServiceId): Rejection {
   const toJob = tx(b.job);
   return {
     simple: t('rule.noSend', { from: shortName(from), job: tx(a.job), to: shortName(to), toJob: toJob === b.job ? b.job.replace(/^are /, 'is ') : toJob }),
-    tech: t('rule.noIntegration', { from: a.name, to: b.name }),
+    tech: t('rule.noIntegration', { from: serviceName(from), to: serviceName(to) }),
     suggestions,
   };
 }

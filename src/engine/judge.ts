@@ -1,7 +1,7 @@
 import { alternativesOf, PICK_WHEN } from '../data/alternatives';
 import { topProblem } from '../data/feedback';
 import { findRule } from '../data/rules';
-import { getLang, langDef, t, tx } from '../i18n/core';
+import { formatNumber, getLang, langDef, t, tx } from '../i18n/core';
 import { SERVICES, shortName } from '../data/services';
 import type { Band, ServiceId, SourceSpec } from '../data/types';
 import { badgesFor } from './badges';
@@ -37,7 +37,7 @@ const WHY_ORDER: ServiceId[] = ['lambda', 'ec2', 'ecs', 'eks', 'dynamodb', 'rds'
 const tag = () => langDef(getLang()).tag;
 /** "S3, DynamoDB and RDS", worded for the menu language. */
 const list = (names: string[]) => new Intl.ListFormat(tag(), { type: 'conjunction' }).format(names);
-const count = (n: number) => n.toLocaleString(tag());
+const count = (n: number) => formatNumber(Math.round(n));
 const unique = <T>(xs: T[]) => [...new Set(xs)];
 
 /**

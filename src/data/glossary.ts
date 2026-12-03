@@ -221,18 +221,32 @@ const PATTERN = new RegExp(`\\b(${[...BY_WORD.keys()].sort((a, b) => b.length - 
 
 export type Piece = string | { term: Term; text: string };
 
-/** Splits text into plain runs and terms. Only a term's first appearance is marked, so a line doesn't fill with underlines. */
-export function findTerms(text: string): Piece[] {
+const BY_ID = new Map([...BY_WORD.values()].map((t) => [t.id, t]));
+
+/**
+ * Splits text into plain runs and terms. Only a term's first appearance is marked, so a line doesn't fill with
+ * underlines. `extra` adds translated words, by term id (like "요청/초" for req/s), matched exactly where they appear.
+ */
+export function findTerms(text: string, extra: Record<string, string> = {}): Piece[] {
   const out: Piece[] = [];
   const seen = new Set<string>();
+  const hits: { index: number; text: string; term: Term }[] = [];
+  for (const m of text.matchAll(PATTERN)) hits.push({ index: m.index, text: m[0], term: BY_WORD.get(m[1])! });
+  for (const [id, word] of Object.entries(extra)) {
+    const term = BY_ID.get(id);
+    const at = word ? text.indexOf(word) : -1;
+    if (term && at >= 0 && !hits.some((h) => at < h.index + h.text.length && h.index < at + word.length)) {
+      hits.push({ index: at, text: word, term });
+    }
+  }
+  hits.sort((x, y) => x.index - y.index);
   let last = 0;
-  for (const m of text.matchAll(PATTERN)) {
-    const term = BY_WORD.get(m[1])!;
+  for (const { index, text: word, term } of hits) {
     if (seen.has(term.id)) continue;
     seen.add(term.id);
-    if (m.index > last) out.push(text.slice(last, m.index));
-    out.push({ term, text: m[0] });
-    last = m.index + m[0].length;
+    if (index > last) out.push(text.slice(last, index));
+    out.push({ term, text: word });
+    last = index + word.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;

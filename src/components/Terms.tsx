@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { findTerms, type Term } from '../data/glossary';
 import { useBand } from '../store';
 import { placeTip } from './ServiceTip';
-import { useTx } from '../i18n';
+import { useT, useTx } from '../i18n';
 
 /**
  * Text with its technical words made tappable. Architect wording (which College players also get) keeps the real
@@ -11,10 +11,12 @@ import { useTx } from '../i18n';
  */
 export function Terms({ text }: { text: string }) {
   const band = useBand();
+  const t = useT();
   if (band !== 'architect') return <>{text}</>;
+  // The unit is translated (요청/초, sol./s), so it is matched in the menu language's words too.
   return (
     <>
-      {findTerms(text).map((p, i) => (typeof p === 'string' ? p : <TermButton key={`${i}-${p.term.id}`} term={p.term} text={p.text} />))}
+      {findTerms(text, { reqs: t('unit.reqs') }).map((p, i) => (typeof p === 'string' ? p : <TermButton key={`${i}-${p.term.id}`} term={p.term} text={p.text} />))}
     </>
   );
 }

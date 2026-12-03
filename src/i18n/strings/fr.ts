@@ -122,6 +122,7 @@ export const fr: Messages = {
   'level.goals': 'Objectifs',
   'level.happy': '{ok} sur {demand} contents',
   'level.demand.reqs': '{count} req/s',
+  'unit.reqs': 'req/s',
   'level.demand.visitors': '{count} visiteurs',
   'level.bots': '+ {count} robots gremlins',
   'level.mustReach': 'doit atteindre',

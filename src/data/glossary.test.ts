@@ -23,6 +23,12 @@ describe('tap-to-define terms', () => {
     expect(terms('rapid comfortable stables')).toEqual([]);
   });
 
+  it('marks a translated unit too', () => {
+    const found = findTerms('150 요청/초를 처리하세요', { reqs: '요청/초' });
+    expect(found.flatMap((p) => (typeof p === 'string' ? [] : [`${p.text}=${p.term.id}`]))).toEqual(['요청/초=reqs']);
+    expect(found.map((p) => (typeof p === 'string' ? p : p.text)).join('')).toBe('150 요청/초를 처리하세요');
+  });
+
   it('leaves everyday words alone', () => {
     expect(terms('Their summer events are on a paper flyer')).toEqual([]);
   });

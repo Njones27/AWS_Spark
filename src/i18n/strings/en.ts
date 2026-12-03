@@ -142,6 +142,7 @@ export const en = {
   'level.goals': 'Goals',
   'level.happy': '{ok} of {demand} happy',
   'level.demand.reqs': '{count} req/s',
+  'unit.reqs': 'req/s',
   'level.demand.visitors': '{count} visitors',
   'level.bots': '+ {count} gremlin bots',
   'level.mustReach': 'must reach',

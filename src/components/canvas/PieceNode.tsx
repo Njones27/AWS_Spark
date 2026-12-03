@@ -9,15 +9,17 @@ import { useBand } from '../../store';
 import { useServiceTip } from '../ServiceTip';
 import { displayName, useSim, useUi, type PieceNode as PieceNodeType } from './model';
 import { Icon } from '../Icon';
-import { useT, useTx } from '../../i18n';
+import { formatNumber, useLang, useT, useTx } from '../../i18n';
 
-const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n >= 10 ? Math.round(n).toString() : n.toFixed(n % 1 ? 1 : 0));
+/** Whole numbers from 10 up, one decimal below that, grouped the language's way. */
+const fmt = (n: number) => formatNumber(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
 function Meter({ r, band }: { r: NodeResult; band: Band }) {
   const t = useT();
+  useLang(); // re-render the numbers when the language changes
   if (r.status === 'idle') return null;
   const finite = Number.isFinite(r.capacity);
-  const unit = band === 'architect' ? ' req/s' : '';
+  const unit = band === 'architect' ? ` ${t('unit.reqs')}` : '';
   if (r.blocked > 0.5) {
     return (
       <div className="meter-note note-blocked">
@@ -110,7 +112,7 @@ function PieceNodeView({ id, data, selected }: NodeProps<PieceNodeType>) {
       {data.source && (
         <div className="piece-demand">
           <span>
-            <Icon name="users" /> {data.source.demand}
+            <Icon name="users" /> {formatNumber(data.source.demand)}
           </span>
           {!!data.source.bots && (
             <span className="bots">

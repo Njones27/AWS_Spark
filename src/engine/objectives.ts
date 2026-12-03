@@ -2,7 +2,7 @@ import { COST, money } from '../data/costs';
 import { t, tx } from '../i18n/core';
 import type { Level } from '../data/levels';
 import { findRule } from '../data/rules';
-import { SERVICES } from '../data/services';
+import { SERVICES, serviceName } from '../data/services';
 import type { ServiceId } from '../data/types';
 import { AUTOSCALE_FACTOR, type SimEdge, type SimNode, type SimResult } from './simulate';
 
@@ -41,7 +41,7 @@ export function checkObjectives(level: Level, nodes: SimNode[], edges: SimEdge[]
   const nameOf = (key: string) => {
     const label = level.nodes.find((n) => n.id === key)?.label;
     const svc = byId.get(key)?.service ?? key;
-    return label ? tx(label) : svc in SERVICES ? SERVICES[svc as ServiceId].name : key;
+    return label ? tx(label) : svc in SERVICES ? serviceName(svc as ServiceId) : key;
   };
   const out: Objective[] = [];
 

@@ -65,20 +65,53 @@ export function detectLang(preferred: readonly string[]): Lang {
 
 export const langDef = (lang: Lang): LanguageDef => LANGUAGES.find((l) => l.id === lang)!;
 
+// Western digits everywhere, Arabic included: they match the game's meters and the real AWS console.
+const numberTag = (lang: Lang) => `${langDef(lang).tag}-u-nu-latn`;
+
+/** A number written the way the language groups and marks it (1,200 · 1.200 · 1 200), with Western digits. */
+export function formatNumber(n: number, lang: Lang = state.lang, maxDecimals = 1): string {
+  return new Intl.NumberFormat(numberTag(lang), { maximumFractionDigits: maxDecimals }).format(n);
+}
+
+/** Whole US dollars, with the symbol and grouping where the language puts them ($1,200 · 1.200 $). */
+export function formatMoney(n: number, lang: Lang = state.lang): string {
+  return new Intl.NumberFormat(numberTag(lang), {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+    maximumFractionDigits: 0,
+  }).format(Math.round(n));
+}
+
 /** The words for `key` in `lang`, with each {name} filled in from `vars`. Falls back to English. */
 export function translate(lang: Lang, key: MessageKey, vars?: Record<string, string | number>): string {
-  return fill(MESSAGES[lang][key] ?? en[key], vars);
+  return fill(MESSAGES[lang][key] ?? en[key], vars, lang);
 }
 
 /** Level stories, service cards, arrow sentences and the rest of src/data, keyed by their English text. */
 export type Catalog = Record<string, string>;
 
-const fill = (text: string, vars?: Record<string, string | number>) =>
-  vars ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole)) : text;
+/** Fills each {name}. Numbers are written the language's way. */
+const fill = (text: string, vars: Record<string, string | number> | undefined, lang: Lang) =>
+  vars
+    ? text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+        if (!(name in vars)) return whole;
+        const v = vars[name];
+        const text = typeof v === 'number' ? formatNumber(v, lang) : v;
+        // In right-to-left text, a filled-in English name ("API Gateway", "Route 53") is isolated so its own direction
+        // can't reorder the words or punctuation around it. FSI picks the direction from the name itself.
+        return langDef(lang).dir === 'rtl' ? `⁨${text}⁩` : text;
+      })
+    : text;
 
 /** `text` (English words from src/data) in the language's catalog, with each {name} filled in. Falls back to English. */
-export function translateContent(catalog: Catalog, text: string, vars?: Record<string, string | number>): string {
-  return fill(catalog[text] ?? text, vars);
+export function translateContent(
+  catalog: Catalog,
+  text: string,
+  vars?: Record<string, string | number>,
+  lang: Lang = state.lang,
+): string {
+  return fill(catalog[text] ?? text, vars, lang);
 }
 
 interface State {
@@ -103,4 +136,4 @@ export type Tx = (text: string, vars?: Record<string, string | number>) => strin
  * result must itself call useT() or useTx(), so it re-renders when the language changes.
  */
 export const t: T = (key, vars) => translate(state.lang, key, vars);
-export const tx: Tx = (text, vars) => translateContent(state.content, text, vars);
+export const tx: Tx = (text, vars) => translateContent(state.content, text, vars, state.lang);
