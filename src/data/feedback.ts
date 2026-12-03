@@ -1,5 +1,5 @@
 import type { FailReason, SimResult } from '../engine/simulate';
-import { t } from '../i18n';
+import { t } from '../i18n/core';
 import { SERVICES, serviceName, shortName } from './services';
 import type { Band, ServiceId } from './types';
 

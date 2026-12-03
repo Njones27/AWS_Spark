@@ -1,4 +1,4 @@
-import { tx } from '../i18n';
+import { tx } from '../i18n/core';
 import type { Band, Category, ServiceDef, ServiceId } from './types';
 
 const INF = Number.POSITIVE_INFINITY;

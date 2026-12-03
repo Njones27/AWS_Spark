@@ -1,4 +1,4 @@
-import { t, tx } from '../i18n';
+import { t, tx } from '../i18n/core';
 import { SERVICES, shortName } from './services';
 import type { EdgeKind, Rule, ServiceId } from './types';
 

@@ -1,5 +1,5 @@
 import { COST, money } from '../data/costs';
-import { t, tx } from '../i18n';
+import { t, tx } from '../i18n/core';
 import type { Level } from '../data/levels';
 import { findRule } from '../data/rules';
 import { SERVICES } from '../data/services';

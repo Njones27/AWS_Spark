@@ -1,7 +1,7 @@
 import { alternativesOf, PICK_WHEN } from '../data/alternatives';
 import { topProblem } from '../data/feedback';
 import { findRule } from '../data/rules';
-import { getLang, langDef, t, tx } from '../i18n';
+import { getLang, langDef, t, tx } from '../i18n/core';
 import { SERVICES, shortName } from '../data/services';
 import type { Band, ServiceId, SourceSpec } from '../data/types';
 import { badgesFor } from './badges';
