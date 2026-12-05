@@ -1,5 +1,6 @@
 import type { FailReason, SimResult } from '../engine/simulate';
-import { SERVICES, shortName } from './services';
+import { t } from '../i18n/core';
+import { SERVICES, serviceName, shortName } from './services';
 import type { Band, ServiceId } from './types';
 
 type Namer = (nodeId: string) => { name: string; service: ServiceId } | undefined;
@@ -9,42 +10,32 @@ const isService = (id: string): id is ServiceId => id in SERVICES;
 /** Turn a simulation failure into one friendly sentence. */
 export function explainFailure(reason: FailReason, sourceName: string, res: SimResult, nameOf: Namer, band: Band): string {
   const simple = band !== 'architect';
+  const source = sourceName;
   switch (reason.kind) {
     case 'notConnected':
-      return simple
-        ? `${sourceName} isn’t connected to anything yet. Drag an arrow from their ⊕ button.`
-        : `${sourceName} has no outgoing connection.`;
+      return simple ? t('fail.notConnected.simple', { source }) : t('fail.notConnected.tech', { source });
     case 'overload': {
-      const n = nameOf(reason.node);
+      const name = nameOf(reason.node)?.name ?? '';
       const r = res.nodes[reason.node];
-      if (band === 'explorer') return `Oh no! The ${n?.name} is too busy. Too many people at once!`;
-      if (band === 'builder')
-        return `The ${n?.name} is overloaded: ${Math.round(r.load)} visitors arrived, but it can only handle ${r.capacity}.`;
-      return `${n?.name} is saturated: ${Math.round(r.load)} req/s against a capacity of ${r.capacity} req/s, so requests are being dropped.`;
+      const vars = { name, load: Math.round(r.load), capacity: r.capacity };
+      if (band === 'explorer') return t('fail.overload.explorer', vars);
+      if (band === 'builder') return t('fail.overload.builder', vars);
+      return t('fail.overload.architect', vars);
     }
     case 'deadEnd': {
-      const n = nameOf(reason.node);
-      return simple
-        ? `Requests get stuck at the ${n?.name}. It has nowhere to send them!`
-        : `${n?.name} can’t answer requests by itself and has no downstream target.`;
+      const name = nameOf(reason.node)?.name ?? '';
+      return simple ? t('fail.deadEnd.simple', { name }) : t('fail.deadEnd.tech', { name });
     }
     case 'missing': {
       if (isService(reason.need)) {
-        const s = SERVICES[reason.need];
         if (reason.need === 'route53')
-          return simple
-            ? `${sourceName} can’t find the website! They need to look up the address in Route 53.`
-            : `${sourceName} never resolves the domain through Route 53.`;
+          return simple ? t('fail.route53.simple', { source }) : t('fail.route53.tech', { source });
         if (reason.need === 'cloudfront')
-          return simple
-            ? `It’s too slow for ${sourceName}. They’re far away and need CloudFront.`
-            : `${sourceName} is far from the origin. Serve them through CloudFront.`;
-        return simple
-          ? `Requests from ${sourceName} never reach ${shortName(reason.need)}.`
-          : `Requests from ${sourceName} never reach ${s.name}.`;
+          return simple ? t('fail.cloudfront.simple', { source }) : t('fail.cloudfront.tech', { source });
+        return t('fail.neverReaches', { source, name: simple ? shortName(reason.need) : serviceName(reason.need) });
       }
       const n = nameOf(reason.need);
-      return `Requests from ${sourceName} never reach the ${n?.name ?? reason.need}.`;
+      return t('fail.neverReachesThe', { source, name: n?.name ?? reason.need });
     }
   }
 }
@@ -58,5 +49,5 @@ export function topProblem(res: SimResult, nameOf: Namer, band: Band): { text: s
   }
   if (!worst) return null;
   const node = 'node' in worst.reason ? worst.reason.node : undefined;
-  return { text: explainFailure(worst.reason, nameOf(worst.source)?.name ?? 'Townsfolk', res, nameOf, band), node };
+  return { text: explainFailure(worst.reason, nameOf(worst.source)?.name ?? t('fail.townsfolk'), res, nameOf, band), node };
 }

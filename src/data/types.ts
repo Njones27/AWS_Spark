@@ -101,6 +101,8 @@ export interface Rule {
   kind: EdgeKind;
   simple: string;
   tech: string;
+  /** For sentences made from a pattern: the pattern and the names that fill it, so they can be translated. */
+  made?: { simple?: { text: string; vars: Record<string, string> }; tech?: { text: string; vars: Record<string, string> } };
 }
 
 export interface XY {

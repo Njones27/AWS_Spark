@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useT } from '../i18n';
 
 const MIN = 220;
 const MAX = 520;
@@ -60,6 +61,7 @@ export function SidePanel({
   className: string;
   children: ReactNode;
 }) {
+  const t = useT();
   const key = `spark-panel-${id}`;
   const [saved, setSaved] = useState(() => load(key, width));
   const [dragging, setDragging] = useState(false);
@@ -116,8 +118,8 @@ export function SidePanel({
           className="panel-toggle"
           aria-controls={panelId}
           aria-expanded={saved.open}
-          aria-label={saved.open ? `Hide ${label}` : `Show ${label}`}
-          title={saved.open ? `Hide ${label}` : `Show ${label}`}
+          aria-label={t(saved.open ? 'panel.hide' : 'panel.show', { name: label })}
+          title={t(saved.open ? 'panel.hide' : 'panel.show', { name: label })}
           onClick={toggle}
         >
           <SidebarIcon />
@@ -141,12 +143,12 @@ export function SidePanel({
           className="panel-resizer"
           role="separator"
           aria-orientation="vertical"
-          aria-label={`Resize ${label.toLowerCase()} panel`}
+          aria-label={t('panel.resize', { name: label })}
           aria-valuemin={MIN}
           aria-valuemax={MAX}
           aria-valuenow={Math.round(Math.max(MIN, Math.min(saved.width, window.innerWidth * 0.4)))}
           tabIndex={0}
-          title="Drag to resize. Double-click to reset."
+          title={t('panel.resizeTip')}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

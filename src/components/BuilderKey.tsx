@@ -12,37 +12,33 @@ import {
 } from '../sync';
 import { useEscape } from './playground/ShareDialog';
 import { Icon } from './Icon';
+import { useT, type MessageKey } from '../i18n';
 
 /** The small, calm save status. Sync problems only ever show up here. */
-export const SYNC_TEXT: Record<SyncStatus, string> = {
-  device: 'Saved on this device',
-  synced: 'Saved to your Builder Key',
-  offline: 'Saved on this device for now',
+export const SYNC_TEXT: Record<SyncStatus, MessageKey> = {
+  device: 'key.sync.device',
+  synced: 'key.sync.synced',
+  offline: 'key.sync.offline',
 };
 
-const RECOVER_TEXT: Record<RecoverResult, string> = {
-  ok: 'Welcome back! Your progress is on this computer now.',
-  bad_key: 'A Builder Key looks like MAPLE-OTTER-4821: two words and four numbers.',
-  not_found: 'Spark couldn’t find that key. Check each word and number, then try again.',
-  offline: 'Spark can’t reach the internet right now. Your progress is safe on this computer. Try again soon.',
+const RECOVER_TEXT: Record<RecoverResult, MessageKey> = {
+  ok: 'key.recover.ok',
+  bad_key: 'key.recover.badKey',
+  not_found: 'key.recover.notFound',
+  offline: 'key.recover.offline',
 };
 
 type KeyAction = 'newKey' | 'forget';
 
 /** What the student sees after each key-safety action. */
-export const KEY_ACTION_TEXT: Record<KeyAction, Record<KeyActionResult, string>> = {
-  newKey: {
-    ok: 'Here’s your new Builder Key. Write it down again. Your old key doesn’t work anymore.',
-    offline: 'Spark can’t reach the internet right now, so your key didn’t change. Try again soon.',
-  },
-  forget: {
-    ok: 'Done. Spark no longer keeps your progress. It’s still here on this computer.',
-    offline: 'Spark can’t reach the internet right now, so nothing was removed. Try again soon.',
-  },
+export const KEY_ACTION_TEXT: Record<KeyAction, Record<KeyActionResult, MessageKey>> = {
+  newKey: { ok: 'key.newKey.ok', offline: 'key.newKey.offline' },
+  forget: { ok: 'key.forget.ok', offline: 'key.forget.offline' },
 };
 
 /** For someone whose key was seen by others, or who wants their saved progress gone from Spark. */
 function KeySafety({ onDone }: { onDone: (action: KeyAction, result: KeyActionResult) => void }) {
+  const t = useT();
   const [confirming, setConfirming] = useState<KeyAction | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (action: KeyAction) => {
@@ -54,37 +50,33 @@ function KeySafety({ onDone }: { onDone: (action: KeyAction, result: KeyActionRe
   };
   return (
     <section className="key-safety" aria-labelledby="key-safety-title">
-      <h3 id="key-safety-title">Keep your key safe</h3>
+      <h3 id="key-safety-title">{t('key.safety.title')}</h3>
       {confirming === null ? (
         <>
-          <p className="muted small">
-            Anyone with your key can open your progress. If someone else saw it, get a new one.
-          </p>
+          <p className="muted small">{t('key.safety.body')}</p>
           <div className="key-choice-actions">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirming('newKey')}>
-              Get a new key
+              {t('key.safety.newKey')}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirming('forget')}>
-              Remove my progress from Spark
+              {t('key.safety.forget')}
             </button>
           </div>
         </>
       ) : (
         <div className="key-choice" role="group" aria-labelledby="key-confirm-title">
           <p id="key-confirm-title">
-            <strong>{confirming === 'newKey' ? 'Get a new key?' : 'Remove your progress from Spark?'}</strong>
+            <strong>{confirming === 'newKey' ? t('key.confirm.newKey') : t('key.confirm.forget')}</strong>
           </p>
           <p className="muted small">
-            {confirming === 'newKey'
-              ? 'Your old key will stop working. Other computers will need the new key to keep going.'
-              : 'Spark will forget your Builder Key and the progress saved with it. The progress on this computer stays.'}
+            {confirming === 'newKey' ? t('key.confirm.newKey.body') : t('key.confirm.forget.body')}
           </p>
           <div className="key-choice-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setConfirming(null)} disabled={busy} autoFocus>
-              {confirming === 'newKey' ? 'Keep my key' : 'Keep it'}
+              {confirming === 'newKey' ? t('key.confirm.keepKey') : t('key.confirm.keepIt')}
             </button>
             <button type="button" className="btn btn-primary" onClick={() => void run(confirming)} disabled={busy}>
-              {busy ? 'Working…' : confirming === 'newKey' ? 'Get a new key' : 'Remove it'}
+              {busy ? t('key.working') : confirming === 'newKey' ? t('key.safety.newKey') : t('key.confirm.removeIt')}
             </button>
           </div>
         </div>
@@ -137,18 +129,19 @@ export function useSyncStatus(): SyncStatus {
 
 /** Opens the Builder Key dialog: a chip on the home screen, or a small button with the save status on the level map. */
 export function BuilderKeyButton({ variant }: { variant: 'chip' | 'row' }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const status = useSyncStatus();
   const button = (
     <button
       className={variant === 'chip' ? 'btn btn-chip' : 'btn btn-ghost btn-sm'}
       aria-haspopup="dialog"
-      aria-label="Builder Key"
-      title={SYNC_TEXT[status]}
+      aria-label={t('key.name')}
+      title={t(SYNC_TEXT[status])}
       onClick={() => setOpen(true)}
     >
       <Icon name="key" />
-      <span className="btn-label">Builder Key</span>
+      <span className="btn-label">{t('key.name')}</span>
     </button>
   );
   return (
@@ -156,7 +149,7 @@ export function BuilderKeyButton({ variant }: { variant: 'chip' | 'row' }) {
       {variant === 'row' ? (
         <div className="key-row">
           {button}
-          <span className="muted small">{SYNC_TEXT[status]}</span>
+          <span className="muted small">{t(SYNC_TEXT[status])}</span>
         </div>
       ) : (
         button
@@ -169,6 +162,7 @@ export function BuilderKeyButton({ variant }: { variant: 'chip' | 'row' }) {
 
 /** A small card in the corner, once per device, the first time Spark makes a Builder Key. It never blocks play. */
 export function KeyNotice({ route }: { route: Route['name'] }) {
+  const t = useT();
   const profile = useApp((s) => s.profile);
   const setProfile = useApp((s) => s.setProfile);
   const [dialog, setDialog] = useState(false);
@@ -176,19 +170,19 @@ export function KeyNotice({ route }: { route: Route['name'] }) {
   return (
     <>
       {keyNoticeDue(profile, route) && (
-        <aside className="key-notice" lang="en" dir="ltr" aria-labelledby="key-notice-title">
+        <aside className="key-notice" aria-labelledby="key-notice-title">
           <span className="key-notice-icon" aria-hidden="true">
             <Icon name="key" size={26} />
           </span>
           <div className="key-notice-body">
             <p id="key-notice-title" role="status">
-              <strong>You earned a Builder Key!</strong>
+              <strong>{t('key.notice.title')}</strong>
             </p>
             <p className="key-notice-code">{profile.builderKey}</p>
-            <p className="muted small">Write it down to keep going on another computer.</p>
+            <p className="muted small">{t('key.notice.body')}</p>
             <div className="key-notice-actions">
               <button className="btn btn-ghost btn-sm" onClick={seen}>
-                Got it
+                {t('chrome.gotIt')}
               </button>
               <button
                 className="btn btn-primary btn-sm"
@@ -197,7 +191,7 @@ export function KeyNotice({ route }: { route: Route['name'] }) {
                   setDialog(true);
                 }}
               >
-                Open Builder Key
+                {t('key.notice.open')}
               </button>
             </div>
           </div>
@@ -210,6 +204,7 @@ export function KeyNotice({ route }: { route: Route['name'] }) {
 
 /** Shows this device's Builder Key, and brings progress over from a key used on another computer. */
 export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const builderKey = useApp((s) => s.profile.builderKey);
   const keySeen = useApp((s) => s.profile.builderKeySeen);
   const setProfile = useApp((s) => s.setProfile);
@@ -248,10 +243,10 @@ export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
     if (!builderKey) return;
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(builderKey))
-      .then(() => setCopied('Copied!'))
+      .then(() => setCopied(t('key.copied')))
       .catch(() => {
         keyBox.current?.select();
-        setCopied('Press Ctrl+C (or ⌘C) to copy the selected key.');
+        setCopied(t('key.copyByHand'));
       });
   };
 
@@ -273,26 +268,25 @@ export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    // Not translated yet, so it stays English and left to right even when the page reads right to left.
-    <div className="modal-backdrop" lang="en" dir="ltr" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} className="modal share-dialog builder-key" role="dialog" aria-modal="true" aria-labelledby="key-title">
         <div className="modal-scroll">
-          <p className="eyebrow">Builder Key</p>
-          <h2 id="key-title">Your Builder Key</h2>
+          <p className="eyebrow">{t('key.name')}</p>
+          <h2 id="key-title">{t('key.yours')}</h2>
           {builderKey ? (
             <>
-              <p className="muted">Write this down to keep going on another computer.</p>
+              <p className="muted">{t('key.writeDown')}</p>
               <div className="key-show">
                 <input
                   ref={keyBox}
                   className="key-code"
                   readOnly
                   value={builderKey}
-                  aria-label="Your Builder Key"
+                  aria-label={t('key.yours')}
                   onFocus={(e) => e.currentTarget.select()}
                 />
                 <button className="btn btn-ghost" onClick={copy}>
-                  Copy key
+                  {t('key.copy')}
                 </button>
               </div>
               <p className="muted small key-copied" aria-live="polite">
@@ -301,15 +295,12 @@ export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
               <KeySafety
                 onDone={(action, result) => {
                   setCopied('');
-                  setSafety(KEY_ACTION_TEXT[action][result]);
+                  setSafety(t(KEY_ACTION_TEXT[action][result]));
                 }}
               />
             </>
           ) : (
-            <p className="muted">
-              You get a Builder Key when you finish your first level or build something in the Playground. It lets you
-              keep going on another computer.
-            </p>
+            <p className="muted">{t('key.none')}</p>
           )}
 
           {/* Outside KeySafety, so the result still shows after "Remove" takes the key (and that section) away. */}
@@ -318,32 +309,27 @@ export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
           </p>
 
           <form className="key-form" onSubmit={submit}>
-            <h3>Continue my progress</h3>
-            <p className="muted small">
-              Used Spark on another computer? Type that Builder Key here. Levels you finished on either computer are kept.
-            </p>
+            <h3>{t('key.continue.title')}</h3>
+            <p className="muted small">{t('key.continue.body')}</p>
             {asking ? (
               <div className="key-choice" role="group" aria-labelledby="key-choice-title">
                 <p id="key-choice-title">
-                  <strong>Which design do you want to keep?</strong>
+                  <strong>{t('key.choice.title')}</strong>
                 </p>
-                <p className="muted small">
-                  This computer and your Builder Key each have a different Playground design. Your finished levels are
-                  kept either way.
-                </p>
+                <p className="muted small">{t('key.choice.body')}</p>
                 <div className="key-choice-actions">
                   <button type="button" className="btn btn-ghost" onClick={() => answer('local')} autoFocus>
-                    The one on this computer
+                    {t('key.choice.local')}
                   </button>
                   <button type="button" className="btn btn-primary" onClick={() => answer('server')}>
-                    The one from my Builder Key
+                    {t('key.choice.server')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="key-entry">
                 <label className="field">
-                  <span>Builder Key</span>
+                  <span>{t('key.name')}</span>
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
@@ -355,22 +341,22 @@ export function BuilderKeyDialog({ onClose }: { onClose: () => void }) {
                   />
                 </label>
                 <button className="btn btn-primary" type="submit" disabled={busy || !input.trim()}>
-                  {busy ? 'Checking…' : 'Continue'}
+                  {busy ? t('key.checking') : t('key.continue')}
                 </button>
               </div>
             )}
             <p className="key-result" aria-live="polite">
-              {result ? RECOVER_TEXT[result] : ''}
+              {result ? t(RECOVER_TEXT[result]) : ''}
             </p>
           </form>
-          <p className="share-warn">Spark saves only your progress, never your name.</p>
+          <p className="share-warn">{t('key.privacy')}</p>
         </div>
         <div className="share-actions">
           <p className="muted small" role="status">
-            {SYNC_TEXT[status]}
+            {t(SYNC_TEXT[status])}
           </p>
           <button className="btn btn-ghost" onClick={onClose}>
-            Close
+            {t('dialog.close')}
           </button>
         </div>
       </div>

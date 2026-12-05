@@ -9,17 +9,21 @@ import { useBand } from '../../store';
 import { useServiceTip } from '../ServiceTip';
 import { displayName, useSim, useUi, type PieceNode as PieceNodeType } from './model';
 import { Icon } from '../Icon';
+import { formatNumber, useLang, useT, useTx } from '../../i18n';
 
-const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n >= 10 ? Math.round(n).toString() : n.toFixed(n % 1 ? 1 : 0));
+/** Whole numbers from 10 up, one decimal below that, grouped the language's way. */
+const fmt = (n: number) => formatNumber(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
 function Meter({ r, band }: { r: NodeResult; band: Band }) {
+  const t = useT();
+  useLang(); // re-render the numbers when the language changes
   if (r.status === 'idle') return null;
   const finite = Number.isFinite(r.capacity);
-  const unit = band === 'architect' ? ' req/s' : '';
+  const unit = band === 'architect' ? ` ${t('unit.reqs')}` : '';
   if (r.blocked > 0.5) {
     return (
       <div className="meter-note note-blocked">
-        <Icon name="shield" /> {fmt(r.blocked)} bots blocked
+        <Icon name="shield" /> {t('piece.botsBlocked', { count: fmt(r.blocked) })}
       </div>
     );
   }
@@ -28,10 +32,10 @@ function Meter({ r, band }: { r: NodeResult; band: Band }) {
       <div className="meter-note">
         {band === 'explorer' ? (
           <>
-            <Icon name="chevron" /> passing through
+            <Icon name="chevron" /> {t('piece.passingThrough')}
           </>
         ) : (
-          `${fmt(r.load)}${unit} passing`
+          t('piece.passing', { amount: `${fmt(r.load)}${unit}` })
         )}
       </div>
     );
@@ -39,7 +43,7 @@ function Meter({ r, band }: { r: NodeResult; band: Band }) {
   const fill = Math.min(1, (r.load - r.waiting) / r.capacity);
   const face = r.status === 'overload' ? '😵' : r.status === 'busy' || r.status === 'waiting' ? '😅' : '🙂';
   return (
-    <div className={`meter meter-${r.status}`} aria-label={`${Math.round(r.load)} of ${r.capacity} capacity`}>
+    <div className={`meter meter-${r.status}`} aria-label={t('piece.capacity', { load: Math.round(r.load), capacity: r.capacity })}>
       <div className="meter-bar">
         <div className="meter-fill" style={{ width: `${fill * 100}%` }} />
       </div>
@@ -48,7 +52,7 @@ function Meter({ r, band }: { r: NodeResult; band: Band }) {
       </div>
       {r.waiting > 0.5 && (
         <div className="meter-wait">
-          <Icon name="ticket" /> {fmt(r.waiting)} waiting in line
+          <Icon name="ticket" /> {t('piece.waiting', { count: fmt(r.waiting) })}
         </div>
       )}
     </div>
@@ -57,6 +61,8 @@ function Meter({ r, band }: { r: NodeResult; band: Band }) {
 
 function PieceNodeView({ id, data, selected }: NodeProps<PieceNodeType>) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
   const { result } = useSim();
   const { wiggleId, badges, linking } = useUi();
   const { device } = useDevice();
@@ -86,15 +92,16 @@ function PieceNodeView({ id, data, selected }: NodeProps<PieceNodeType>) {
       <div className="piece-tile">
         <img src={iconUrl(data.service)} alt="" draggable={false} />
         {data.source?.far && (
-          <span className="piece-badge badge-far" title="Far away">
-            <Icon name="globe" /> far
+          <span className="piece-badge badge-far" title={t('piece.farAway')}>
+            <Icon name="globe" /> {t('piece.far')}
           </span>
         )}
         {badges[id] && (
           <span className="piece-badges">
             {badges[id].map((b) => {
               const giver = displayName({ service: b }).main;
-              const label = `${giver} ${findRule(b, data.service)?.verb ?? 'helps'} this piece`;
+              const verb = findRule(b, data.service)?.verb;
+              const label = t('piece.badge', { giver, verb: verb ? tx(verb) : t('piece.helps') });
               return <img key={b} src={iconUrl(b)} alt={label} title={label} draggable={false} />;
             })}
           </span>
@@ -105,7 +112,7 @@ function PieceNodeView({ id, data, selected }: NodeProps<PieceNodeType>) {
       {data.source && (
         <div className="piece-demand">
           <span>
-            <Icon name="users" /> {data.source.demand}
+            <Icon name="users" /> {formatNumber(data.source.demand)}
           </span>
           {!!data.source.bots && (
             <span className="bots">
@@ -117,11 +124,11 @@ function PieceNodeView({ id, data, selected }: NodeProps<PieceNodeType>) {
       {r && <Meter r={r} band={band} />}
       {linking && linking.from !== id && linking.targets.has(id) && (
         <span className="piece-tap-here" aria-hidden="true">
-          {device === 'phone' ? 'Tap here' : 'Click here'}
+          {device === 'phone' ? t('piece.tapHere') : t('piece.clickHere')}
         </span>
       )}
       {data.locked && (
-        <span className="piece-pin" title="Part of the level">
+        <span className="piece-pin" title={t('piece.partOfLevel')}>
           <Icon name="pin" />
         </span>
       )}

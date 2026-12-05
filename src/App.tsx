@@ -14,13 +14,13 @@ export function App() {
   const route = useRoute();
   return (
     <>
-      {/* Only the title screen and the shared menus are translated so far; the rest stays English for now. */}
-      {route.name === 'home' ? (
-        <Screen route={route} />
-      ) : (
+      {/* Every screen follows the Language menu. The style guide is a page for us, so it stays English. */}
+      {route.name === 'styleguide' ? (
         <English>
           <Screen route={route} />
         </English>
+      ) : (
+        <Screen route={route} />
       )}
       <KeyNotice route={route.name} />
     </>

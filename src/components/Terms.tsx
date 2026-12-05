@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { findTerms, type Term } from '../data/glossary';
 import { useBand } from '../store';
 import { placeTip } from './ServiceTip';
+import { useT, useTx } from '../i18n';
 
 /**
  * Text with its technical words made tappable. Architect wording (which College players also get) keeps the real
@@ -10,15 +11,18 @@ import { placeTip } from './ServiceTip';
  */
 export function Terms({ text }: { text: string }) {
   const band = useBand();
+  const t = useT();
   if (band !== 'architect') return <>{text}</>;
+  // The unit is translated (요청/초, sol./s), so it is matched in the menu language's words too.
   return (
     <>
-      {findTerms(text).map((p, i) => (typeof p === 'string' ? p : <TermButton key={`${i}-${p.term.id}`} term={p.term} text={p.text} />))}
+      {findTerms(text, { reqs: t('unit.reqs') }).map((p, i) => (typeof p === 'string' ? p : <TermButton key={`${i}-${p.term.id}`} term={p.term} text={p.text} />))}
     </>
   );
 }
 
 function TermButton({ term, text }: { term: Term; text: string }) {
+  const tx = useTx();
   const id = useId();
   const btn = useRef<HTMLSpanElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -91,7 +95,7 @@ function TermButton({ term, text }: { term: Term; text: string }) {
       </span>
       {/* The tip opens beside a button that already has focus, so screen readers hear the definition from here. */}
       <span className="sr-only" role="status">
-        {anchor ? `${term.title}: ${term.def}` : ''}
+        {anchor ? `${tx(term.title)}: ${tx(term.def)}` : ''}
       </span>
       {anchor &&
         createPortal(
@@ -100,12 +104,10 @@ function TermButton({ term, text }: { term: Term; text: string }) {
             id={id}
             role="tooltip"
             className="service-tip"
-            lang="en"
-            dir="ltr"
             style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
           >
-            <strong>{term.title}</strong>
-            <span>{term.def}</span>
+            <strong>{tx(term.title)}</strong>
+            <span>{tx(term.def)}</span>
           </div>,
           document.body,
         )}

@@ -1,3 +1,4 @@
+import { formatMoney } from '../i18n/core';
 import type { ServiceId } from './types';
 
 /**
@@ -58,4 +59,5 @@ export const COST: Record<ServiceId, number> = {
   opensearch: 400,
 };
 
-export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+/** A monthly cost in whole dollars, written the way the menu language writes money. */
+export const money = (n: number) => formatMoney(n);

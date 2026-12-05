@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { daysAgo, loadSeen, recentUpdates, saveSeen, type UpdateKind } from '../data/updates';
-import { useT, type MessageKey } from '../i18n';
+import { useLang, useT, useTx, type MessageKey } from '../i18n';
 import { English } from '../i18n/English';
 import { Icon } from './Icon';
 import { useDismiss } from './useDismiss';
@@ -18,6 +18,8 @@ const KIND_LABEL: Record<UpdateKind, MessageKey> = {
  */
 export function WhatsNew() {
   const t = useT();
+  const tx = useTx();
+  const lang = useLang();
   const recent = useMemo(() => recentUpdates(new Date()), []);
   const [seen, setSeen] = useState(loadSeen);
   // The entries that were unseen when the list opened.
@@ -92,10 +94,18 @@ export function WhatsNew() {
                   </span>
                   <div className="whats-new-body">
                     <span className="sr-only">{t(KIND_LABEL[u.kind])}: </span>
-                    <English>
-                      <strong>{u.title}</strong>
-                      <span className="whats-new-desc">{u.body}</span>
-                    </English>
+                    {/* A brand-new entry can ship before its translations; it then shows in English, marked as such. */}
+                    {tx(u.title) !== u.title || lang === 'en' ? (
+                      <>
+                        <strong>{tx(u.title)}</strong>
+                        <span className="whats-new-desc">{tx(u.body)}</span>
+                      </>
+                    ) : (
+                      <English>
+                        <strong>{u.title}</strong>
+                        <span className="whats-new-desc">{u.body}</span>
+                      </English>
+                    )}
                     <span className="whats-new-when">{when(u.date)}</span>
                   </div>
                   {fresh.has(u.id) && (

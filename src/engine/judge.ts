@@ -1,6 +1,7 @@
 import { alternativesOf, PICK_WHEN } from '../data/alternatives';
 import { topProblem } from '../data/feedback';
 import { findRule } from '../data/rules';
+import { formatNumber, getLang, langDef, t, tx } from '../i18n/core';
 import { SERVICES, shortName } from '../data/services';
 import type { Band, ServiceId, SourceSpec } from '../data/types';
 import { badgesFor } from './badges';
@@ -33,8 +34,10 @@ const STORES: ServiceId[] = ['dynamodb', 'rds', 'aurora', 's3', 'redshift', 'ope
 /** Asked about first in "why X instead of Y", since judges ask about the main building blocks. */
 const WHY_ORDER: ServiceId[] = ['lambda', 'ec2', 'ecs', 'eks', 'dynamodb', 'rds', 'aurora', 'apigw', 'appsync', 'elb', 'sqs', 'sns'];
 
-const list = (names: string[]) =>
-  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+const tag = () => langDef(getLang()).tag;
+/** "S3, DynamoDB and RDS", worded for the menu language. */
+const list = (names: string[]) => new Intl.ListFormat(tag(), { type: 'conjunction' }).format(names);
+const count = (n: number) => formatNumber(Math.round(n));
 const unique = <T>(xs: T[]) => [...new Set(xs)];
 
 /**
@@ -54,17 +57,17 @@ export function judgeQuestions(nodes: JudgeNode[], edges: JudgeEdge[], band: Ban
     const simEdges = edges.map((e, i) => ({ id: `j${i}`, source: e.source, target: e.target }));
     const nameOf = (id: string) => {
       const n = byId.get(id);
-      return n ? { name: n.label || shortName(n.service), service: n.service } : undefined;
+      return n ? { name: n.label ? tx(n.label) : shortName(n.service), service: n.service } : undefined;
     };
     const people = sources.reduce((a, n) => a + (n.source?.demand ?? 0), 0) * CROWD;
-    const ask = `What if ${CROWD} times more people show up?`;
+    const ask = t('judge.crowd.ask', { times: CROWD });
     const normal = simulate(simNodes, simEdges, 1);
     if (!normal.success) {
       out.push({
         id: 'crowd',
         ask,
         verdict: 'fix',
-        answer: 'Your map doesn’t work yet, even with the usual number of people. Press Run and fix that first.',
+        answer: t('judge.crowd.broken'),
       });
     } else {
       const crowd = simulate(simNodes, simEdges, CROWD);
@@ -74,17 +77,17 @@ export function judgeQuestions(nodes: JudgeNode[], edges: JudgeEdge[], band: Ban
               id: 'crowd',
               ask,
               verdict: 'good',
-              answer: `Everything keeps up with ${people.toLocaleString('en-US')} people. You can tell the judges your plan is ready for a crowd.`,
+              answer: t('judge.crowd.good', { people: count(people) }),
             }
           : {
               id: 'crowd',
               ask,
               verdict: 'fix',
-              answer: `With ${people.toLocaleString('en-US')} people: ${topProblem(crowd, nameOf, band)?.text ?? 'some requests don’t get through.'} ${
-                tech
-                  ? 'Consider a queue (SQS) to absorb bursts, more capacity behind a load balancer, or a cache.'
-                  : 'Try SQS so work waits in line, or add more of the busy piece.'
-              }`,
+              answer: t('judge.crowd.fix', {
+                people: count(people),
+                problem: topProblem(crowd, nameOf, band)?.text ?? t('judge.crowd.someLost'),
+                tip: tech ? t('judge.crowd.tip.tech') : t('judge.crowd.tip.simple'),
+              }),
             },
       );
     }
@@ -106,28 +109,28 @@ export function judgeQuestions(nodes: JudgeNode[], edges: JudgeEdge[], band: Ban
     const fixes = [
       ...(unlocked.length
         ? [
-            tech
-              ? `Encrypt ${list(unique(unlocked.map((s) => shortName(s.service))))} with a KMS key.`
-              : `Point KMS at ${list(unique(unlocked.map((s) => shortName(s.service))))} to lock the data.`,
+            t(tech ? 'judge.data.kms.tech' : 'judge.data.kms.simple', {
+              names: list(unique(unlocked.map((s) => shortName(s.service)))),
+            }),
           ]
         : []),
       ...(noRole.length
         ? [
-            tech
-              ? `Give ${list(unique(noRole.map((w) => shortName(w.service))))} an IAM role with only the permissions it needs.`
-              : `Point IAM at ${list(unique(noRole.map((w) => shortName(w.service))))} so it gets only the permissions it needs.`,
+            t(tech ? 'judge.data.iam.tech' : 'judge.data.iam.simple', {
+              names: list(unique(noRole.map((w) => shortName(w.service)))),
+            }),
           ]
         : []),
     ];
     out.push({
       id: 'data',
-      ask: `Who is allowed to read the data in ${storeNames}?`,
+      ask: t('judge.data.ask', { names: storeNames }),
       verdict: fixes.length ? 'fix' : 'good',
       answer: fixes.length
-        ? `Nothing on your map says yet. ${fixes.join(' ')}`
+        ? t('judge.data.fix', { fixes: fixes.join(' ') })
         : writers.length
-          ? `Only ${list(unique(writers.map((w) => shortName(w.service))))} can reach it, because IAM gives each one a permission badge, and KMS locks the data.`
-          : 'KMS locks the data, so only services with permission can read it.',
+          ? t('judge.data.good', { names: list(unique(writers.map((w) => shortName(w.service)))) })
+          : t('judge.data.locked'),
     });
   }
 
@@ -143,11 +146,11 @@ export function judgeQuestions(nodes: JudgeNode[], edges: JudgeEdge[], band: Ban
     const first = aws.find((n) => findRule(n.service, 'cloudwatch'));
     out.push({
       id: 'watch',
-      ask: 'How would you know if something broke?',
+      ask: t('judge.watch.ask'),
       verdict: watched.length ? 'good' : 'fix',
       answer: watched.length
-        ? `CloudWatch watches ${list(watched)}. Add an arrow from CloudWatch to SNS, and it can text you when something looks wrong.`
-        : `Nothing on your map is watching for problems yet. Try an arrow from ${first ? shortName(first.service) : 'a piece'} to CloudWatch.`,
+        ? t('judge.watch.good', { names: list(watched) })
+        : t('judge.watch.fix', { name: first ? shortName(first.service) : t('judge.watch.aPiece') }),
     });
   }
 
@@ -160,9 +163,9 @@ export function judgeQuestions(nodes: JudgeNode[], edges: JudgeEdge[], band: Ban
     const other = alternativesOf(s).find((a) => PICK_WHEN[a] && !used.includes(a)) ?? alternativesOf(s)[0];
     out.push({
       id: `why-${s}`,
-      ask: `Why did you use ${shortName(s)} instead of ${shortName(other)}?`,
+      ask: t('judge.why.ask', { used: shortName(s), other: shortName(other) }),
       verdict: 'think',
-      answer: `${shortName(s)}: ${PICK_WHEN[s]} ${shortName(other)}: ${PICK_WHEN[other]}`,
+      answer: `${shortName(s)}: ${tx(PICK_WHEN[s]!)} ${shortName(other)}: ${tx(PICK_WHEN[other]!)}`,
     });
   }
   return out;

@@ -1,15 +1,17 @@
 import { getNodesBounds, getViewportForBounds, useReactFlow } from '@xyflow/react';
 import { toPng } from 'html-to-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { findRule } from '../../data/rules';
-import { iconUrl, SERVICES, shortName } from '../../data/services';
+import { findRule, ruleLine } from '../../data/rules';
+import { t as say, useLang, useT } from '../../i18n';
+import { iconUrl, SERVICES, serviceName, shortName } from '../../data/services';
 import type { Band, ServiceId } from '../../data/types';
 import type { PlanInfo } from '../../store';
 import type { AppEdge, PieceNode } from '../canvas/model';
 import { Icon } from '../Icon';
 import { useEscape } from './ShareDialog';
 
-export const PLAN_SOURCES = 'Diagram made with Spark: Cloud Builders. Icons: AWS Architecture Icons, Amazon Web Services.';
+/** The credit line, in the menu language. */
+export const planSources = () => say('plan.sources');
 
 interface Props {
   pieces: PieceNode[];
@@ -41,7 +43,7 @@ export function summarizePlan(pieces: PieceNode[], edges: AppEdge[], band: Band)
   for (const e of [...edges].sort((a, b) => (rank.get(a.source) ?? 0) - (rank.get(b.source) ?? 0))) {
     const rule = findRule(serviceOf.get(e.source)!, serviceOf.get(e.target)!);
     if (!rule || rule.kind === 'monitor') continue;
-    const line = band === 'architect' ? rule.tech : rule.simple;
+    const line = ruleLine(rule, band === 'architect');
     if (!steps.includes(line)) steps.push(line);
   }
   return { services, steps };
@@ -49,15 +51,15 @@ export function summarizePlan(pieces: PieceNode[], edges: AppEdge[], band: Band)
 
 /** Plain text of the plan, for pasting into slides or a document. */
 export function planText(plan: PlanInfo, summary: PlanSummary): string {
-  const lines = [`Our AWS plan${plan.title ? `: ${plan.title}` : ''}`, '', 'Services we use'];
+  const lines = [plan.title ? say('plan.titled', { title: plan.title }) : say('play.plan'), '', say('plan.servicesWeUse')];
   for (const { service, notes } of summary.services) {
     const use = plan.uses[service];
-    lines.push(`- ${SERVICES[service].name}${use ? `: ${use}` : ''}`);
-    for (const n of notes) lines.push(`  Why we chose it: ${n}`);
+    lines.push(`- ${serviceName(service)}${use ? `: ${use}` : ''}`);
+    for (const n of notes) lines.push(`  ${say('plan.whyChose')} ${n}`);
   }
-  lines.push('', 'How it works');
+  lines.push('', say('plan.howItWorks'));
   summary.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
-  lines.push('', `Sources: ${PLAN_SOURCES}`);
+  lines.push('', `${say('plan.sourcesLabel')} ${planSources()}`);
   return lines.join('\n');
 }
 
@@ -92,11 +94,15 @@ const PIC_H = 640;
 
 /** "Our AWS plan": a pitch-ready card the team can copy as text or save as a picture. */
 export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props) {
+  const t = useT();
+  const lang = useLang();
   const { getNodes } = useReactFlow();
   const card = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<string | null>(null);
   const [status, setStatus] = useState<string>('');
-  const summary = useMemo(() => summarizePlan(pieces, edges, band), [pieces, edges, band]);
+  // Worded in the menu language, so a language change words the steps again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const summary = useMemo(() => summarizePlan(pieces, edges, band), [pieces, edges, band, lang]);
 
   // Draw the map once when the card opens, the same way React Flow's "download image" example does. Wait a frame first,
   // so a selection cleared just before opening is gone from the map too.
@@ -125,55 +131,57 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
     const text = planText(plan, summary);
     navigator.clipboard
       .writeText(text)
-      .then(() => setStatus('Copied! Paste it into your slides or document.'))
-      .catch(() => setStatus('Your browser blocked copying. Select the card and copy it instead.'));
+      .then(() => setStatus(t('plan.copied')))
+      .catch(() => setStatus(t('plan.copyBlocked')));
   };
 
   const save = () => {
     if (!card.current) return;
-    setStatus('Saving the picture…');
+    setStatus(t('plan.saving'));
     toPng(card.current, { backgroundColor: themeColor('--card'), pixelRatio: 2 })
       .then((url) => {
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${(plan.title || 'our-aws-plan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
+        // A title in another script has no a–z letters left, so it falls back to the plain name.
+        const slug = plan.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        a.download = `${slug || 'our-aws-plan'}.png`;
         a.click();
-        setStatus('Saved! Look in your Downloads folder.');
+        setStatus(t('plan.saved'));
       })
-      .catch(() => setStatus('That picture didn’t save. Try again.'));
+      .catch(() => setStatus(t('plan.saveFailed')));
   };
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal plan-export" role="dialog" aria-modal="true" aria-labelledby="plan-title">
-        <button className="icon-btn plan-close" aria-label="Close" onClick={onClose}>
+        <button className="icon-btn plan-close" aria-label={t('dialog.close')} onClick={onClose}>
           <Icon name="close" />
         </button>
         <div className="modal-scroll">
           <div className="plan-card" ref={card}>
-            <p className="eyebrow">Ready to share?</p>
+            <p className="eyebrow">{t('plan.eyebrow')}</p>
             <h2 id="plan-title" className="plan-heading">
-              Our AWS plan:{' '}
+              {t('plan.heading')}{' '}
               <input
                 id="plan-title-input"
-                aria-label="Project name"
+                aria-label={t('plan.projectName')}
                 value={plan.title}
-                placeholder="Name your project"
+                placeholder={t('plan.namePlaceholder')}
                 maxLength={60}
                 onChange={(e) => onPlan({ ...plan, title: e.target.value })}
               />
             </h2>
             <div className="plan-map">
-              {map ? <img src={map} alt="Your map in Spark" /> : <span className="muted small">Drawing your map…</span>}
+              {map ? <img src={map} alt={t('plan.mapAlt')} /> : <span className="muted small">{t('plan.drawing')}</span>}
             </div>
             {summary.services.length === 0 ? (
-              <p className="muted">Add some AWS pieces to your map, and they’ll show up here.</p>
+              <p className="muted">{t('plan.empty')}</p>
             ) : (
               <table className="plan-table">
                 <thead>
                   <tr>
-                    <th>Service</th>
-                    <th>What it does in our project</th>
+                    <th>{t('plan.service')}</th>
+                    <th>{t('plan.whatItDoes')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -181,20 +189,20 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
                     <tr key={service}>
                       <td className="plan-service">
                         <img src={iconUrl(service)} alt="" />
-                        {SERVICES[service].name}
+                        {serviceName(service)}
                       </td>
                       <td>
                         <input
                           id={`plan-use-${service}`}
-                          aria-label={`What ${SERVICES[service].name} does in our project`}
+                          aria-label={t('plan.useLabel', { name: serviceName(service) })}
                           value={plan.uses[service] ?? ''}
-                          placeholder={`What does ${shortName(service)} do for you?`}
+                          placeholder={t('plan.usePlaceholder', { name: shortName(service) })}
                           maxLength={120}
                           onChange={(e) => onPlan({ ...plan, uses: { ...plan.uses, [service]: e.target.value || undefined } })}
                         />
                         {notes.map((n, i) => (
                           <p key={i} className="plan-why">
-                            <strong>Why we chose it:</strong> {n}
+                            <strong>{t('plan.whyChose')}</strong> {n}
                           </p>
                         ))}
                       </td>
@@ -205,7 +213,7 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
             )}
             {summary.steps.length > 0 && (
               <>
-                <h3 className="plan-sub">How it works</h3>
+                <h3 className="plan-sub">{t('plan.howItWorks')}</h3>
                 <ol className="plan-steps">
                   {summary.steps.map((s) => (
                     <li key={s}>{s}</li>
@@ -213,7 +221,9 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
                 </ol>
               </>
             )}
-            <p className="plan-sources">Sources: {PLAN_SOURCES}</p>
+            <p className="plan-sources">
+              {t('plan.sourcesLabel')} {t('plan.sources')}
+            </p>
           </div>
         </div>
         <div className="plan-actions">
@@ -221,10 +231,10 @@ export function PlanExport({ pieces, edges, plan, onPlan, band, onClose }: Props
             {status}
           </p>
           <button className="btn btn-ghost" onClick={copy}>
-            Copy as text
+            {t('plan.copyText')}
           </button>
           <button className="btn btn-primary" onClick={save}>
-            Save as picture
+            {t('plan.savePicture')}
           </button>
         </div>
       </div>

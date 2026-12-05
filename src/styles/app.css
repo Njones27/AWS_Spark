@@ -495,6 +495,13 @@ img {
 [dir='rtl'] .map-board {
   direction: ltr;
 }
+/* Story cards, results and the trash prompt open inside the canvas, but they are text, so they read right to left. */
+[dir='rtl'] .canvas .modal-backdrop {
+  direction: rtl;
+}
+.canvas .modal .ico-chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
 .theme-menu-check {
   margin-inline-start: auto;
   color: var(--flow-text);

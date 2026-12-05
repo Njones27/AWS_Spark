@@ -24,6 +24,14 @@ export interface Update {
 /** Newest first. */
 export const UPDATES: Update[] = [
   {
+    id: 'whole-app-translated',
+    date: '2026-12-02',
+    kind: 'better',
+    icon: 'globe',
+    title: 'Every screen speaks your language',
+    body: 'Levels, hints, Sparky’s stories, the Playground and every dialog now follow the language you pick. AWS names stay in English.',
+  },
+  {
     id: 'college-picks-level',
     date: '2026-11-28',
     kind: 'better',

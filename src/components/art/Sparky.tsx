@@ -1,8 +1,10 @@
 import { useId } from 'react';
 import type { Mood } from '../../data/levels';
+import { useT } from '../../i18n';
 
 /** Sparky: the guide. A little cloud with a lightning bolt striking down from underneath. */
 export function Sparky({ mood = 'happy', size = 96, bob = true }: { mood?: Mood; size?: number; bob?: boolean }) {
+  const t = useT();
   const look = mood === 'think' ? -3 : 0;
   const shade = `sparky-shade-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
@@ -12,7 +14,7 @@ export function Sparky({ mood = 'happy', size = 96, bob = true }: { mood?: Mood;
       height={(size * 100) / 120}
       viewBox="-5.9 11 136.8 114"
       role="img"
-      aria-label={`Sparky looks ${mood === 'worried' ? 'worried' : mood === 'think' ? 'thoughtful' : 'happy'}`}
+      aria-label={t(mood === 'worried' ? 'sparky.worried' : mood === 'think' ? 'sparky.think' : 'sparky.happy')}
     >
       <defs>
         <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
@@ -87,8 +89,9 @@ export function Sparky({ mood = 'happy', size = 96, bob = true }: { mood?: Mood;
 
 /** Baker Rosa's portrait for story beats. */
 export function Rosa({ size = 72 }: { size?: number }) {
+  const t = useT();
   return (
-    <svg width={size} height={size} viewBox="0 0 80 80" role="img" aria-label="Baker Rosa">
+    <svg width={size} height={size} viewBox="0 0 80 80" role="img" aria-label={t('sparky.rosa')}>
       <circle cx="40" cy="44" r="34" fill="var(--sun-soft)" />
       {/* hair */}
       <path d="M17 46 Q16 26 40 24 Q64 26 63 46 L63 56 Q58 50 58 42 L22 42 Q22 50 17 56 Z" fill="#6b3f2a" />

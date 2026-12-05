@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { iconUrl, SERVICES } from '../../data/services';
+import { iconUrl, SERVICES, serviceName } from '../../data/services';
 import type { ServiceId } from '../../data/types';
 import { useBand } from '../../store';
 import { displayName, type PieceNode } from '../canvas/model';
 import { Icon } from '../Icon';
 import { arrowTargets, ServiceLinks } from '../ServiceCard';
 import { ProjectNotes } from './ProjectNotes';
+import { useT, useTx } from '../../i18n';
 
 interface Props {
   piece: PieceNode;
@@ -25,6 +26,8 @@ interface Props {
  */
 export function PiecePeek({ piece, available, open, dot, onToggle, onChange, traffic }: Props) {
   const band = useBand();
+  const t = useT();
+  const tx = useTx();
   const { service } = piece.data;
   const def = SERVICES[service];
   const { to } = arrowTargets(service, band === 'architect', available);
@@ -33,7 +36,7 @@ export function PiecePeek({ piece, available, open, dot, onToggle, onChange, tra
   return (
     <section
       className={`piece-peek cat-${def.category}${open ? ' is-open' : ''}`}
-      aria-label={`${name} details`}
+      aria-label={t('peek.details', { name })}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           e.stopPropagation();
@@ -45,31 +48,31 @@ export function PiecePeek({ piece, available, open, dot, onToggle, onChange, tra
         <img src={iconUrl(service)} alt="" />
         <span className="piece-peek-title">
           <strong>{name}</strong>
-          <small>{def.name}</small>
+          <small>{serviceName(service)}</small>
         </span>
         <span className="piece-peek-edit">
-          {open ? 'Done' : 'Edit'}
+          {open ? t('canvas.done') : t('peek.edit')}
           <Icon name="chevron" />
           {dot && (
             <span className="notify-dot">
-              <span className="sr-only">, not opened yet</span>
+              <span className="sr-only">{t('peek.notOpened')}</span>
             </span>
           )}
         </span>
       </button>
       {open && (
         <div className="piece-peek-body" id={bodyId}>
-          <p className="piece-peek-blurb">{def.blurb[band]}</p>
+          <p className="piece-peek-blurb">{tx(def.blurb[band])}</p>
           <details className="peek-section" open>
             <summary>
-              Name and notes <Icon name="chevron" />
+              {t('peek.nameNotes')} <Icon name="chevron" />
             </summary>
             <ProjectNotes piece={piece} onChange={onChange} />
           </details>
           <details className="peek-section">
             <summary>
-              Arrows
-              <span className="peek-count">{to.length === 1 ? '1 piece' : `${to.length} pieces`}</span>
+              {t('peek.arrows')}
+              <span className="peek-count">{to.length === 1 ? t('peek.onePiece') : t('peek.pieces', { count: to.length })}</span>
               <Icon name="chevron" />
             </summary>
             <ServiceLinks service={service} available={available} />
@@ -77,7 +80,7 @@ export function PiecePeek({ piece, available, open, dot, onToggle, onChange, tra
           {traffic && (
             <details className="peek-section">
               <summary>
-                Traffic <Icon name="chevron" />
+                {t('peek.traffic')} <Icon name="chevron" />
               </summary>
               {traffic}
             </details>
