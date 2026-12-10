@@ -21,6 +21,7 @@ export const ar: Messages = {
   'home.playground': 'ساحة اللعب',
   'home.playground.blurb': 'ابنِ ما تشاء باستخدام {count} قطعة. لا تتصل إلا الوصلات المنطقية!',
   'home.styleGuide': 'دليل الأسلوب',
+  'home.privacy': 'الخصوصية',
   'home.credit': 'أيقونات خدمات AWS © Amazon Web Services، مستخدمة لأغراض تعليمية. غير تابع لـ AWS ولا معتمد منها.',
 
   'band.explorer': 'مستكشف',

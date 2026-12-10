@@ -24,6 +24,7 @@ export const en = {
   'home.playground': 'Playground',
   'home.playground.blurb': 'Build anything with {count} pieces. Only connections that make sense will snap together!',
   'home.styleGuide': 'Style guide',
+  'home.privacy': 'Privacy',
   'home.credit': 'AWS service icons © Amazon Web Services, used for teaching. Not affiliated with or endorsed by AWS.',
 
   // Grade bands

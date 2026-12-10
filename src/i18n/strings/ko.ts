@@ -18,6 +18,7 @@ export const ko: Messages = {
   'home.playground': '플레이그라운드',
   'home.playground.blurb': '{count}개의 조각으로 무엇이든 만들어 보세요. 말이 되는 연결만 딱 맞게 붙어요!',
   'home.styleGuide': '스타일 가이드',
+  'home.privacy': '개인정보 보호',
   'home.credit': 'AWS 서비스 아이콘 © Amazon Web Services, 교육 목적으로 사용합니다. AWS와 제휴하거나 AWS의 보증을 받지 않았습니다.',
 
   'band.explorer': '탐험가',

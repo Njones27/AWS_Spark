@@ -18,6 +18,7 @@ export const ja: Messages = {
   'home.playground': 'プレイグラウンド',
   'home.playground.blurb': '{count} 個のパーツで何でも作ろう。意味のあるつなぎ方だけがピタッとつながるよ！',
   'home.styleGuide': 'スタイルガイド',
+  'home.privacy': 'プライバシー',
   'home.credit': 'AWS サービスアイコン © Amazon Web Services、教育目的で使用しています。AWS とは無関係で、AWS の承認も受けていません。',
 
   'band.explorer': 'エクスプローラー',

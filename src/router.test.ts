@@ -16,6 +16,7 @@ describe('routes', () => {
     expect(parseRoute('#/playground')).toEqual({ name: 'playground', share: undefined });
     expect(parseRoute('#/levels/2')).toEqual({ name: 'map', chapter: 'ch2' });
     expect(parseRoute('')).toEqual({ name: 'home' });
+    expect(parseRoute(href.privacy)).toEqual({ name: 'privacy' });
   });
 
   it('builds short links that parse back', () => {

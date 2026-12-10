@@ -242,6 +242,8 @@ img {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 22px;
+  /* It is the screen's h1 now; keep the line height it had as a div. */
+  line-height: 1.45;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2050,6 +2052,39 @@ img {
   grid-template-rows: auto auto;
   height: auto;
 }
+/* ── privacy notice ──────────────────────────────────────── */
+.legal-main {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 24px max(20px, calc((100% - 720px) / 2)) 48px;
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.legal-main h2 {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+.legal-main p + p {
+  margin-top: 10px;
+}
+.legal-main ul {
+  margin: 8px 0 0;
+  padding-inline-start: 22px;
+  display: grid;
+  gap: 6px;
+}
+.legal-main a {
+  color: var(--pond-deep);
+  text-decoration: underline;
+}
+.legal-updated {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
 .sg-main {
   max-width: 1200px;
   margin: 0 auto;
@@ -4039,6 +4074,14 @@ html[data-device='phone'] body {
 }
 .trash-confirm h2 {
   font-size: 26px;
+}
+/* A piece reached with Tab shows the same ring as every other control (React Flow turns the node's outline off). */
+.react-flow .react-flow__node:focus-visible {
+  outline: none;
+}
+.react-flow .react-flow__node:focus-visible > .piece {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
 }
 .piece-tool:focus-visible {
   outline: 3px solid var(--sun);

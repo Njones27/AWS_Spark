@@ -6,6 +6,7 @@ import { Home } from './screens/Home';
 import { LevelMap } from './screens/LevelMap';
 import { LevelPlay } from './screens/LevelPlay';
 import { Playground } from './screens/Playground';
+import { Privacy } from './screens/Privacy';
 import { StyleGuide } from './screens/StyleGuide';
 import { English } from './i18n/English';
 import { useRoute, type Route } from './router';
@@ -14,8 +15,9 @@ export function App() {
   const route = useRoute();
   return (
     <>
-      {/* Every screen follows the Language menu. The style guide is a page for us, so it stays English. */}
-      {route.name === 'styleguide' ? (
+      {/* Every screen follows the Language menu. The style guide is a page for us, and the privacy notice is a legal
+          text that needs a checked translation, so both stay English for now. */}
+      {route.name === 'styleguide' || route.name === 'privacy' ? (
         <English>
           <Screen route={route} />
         </English>
@@ -39,6 +41,8 @@ function Screen({ route }: { route: Route }) {
       return <Playground share={route.share} shareId={route.shareId} />;
     case 'styleguide':
       return <StyleGuide />;
+    case 'privacy':
+      return <Privacy />;
     default:
       return <Home />;
   }

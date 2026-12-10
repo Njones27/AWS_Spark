@@ -18,6 +18,7 @@ export const hi: Messages = {
   'home.playground': 'प्लेग्राउंड',
   'home.playground.blurb': '{count} टुकड़ों से कुछ भी बनाओ। सिर्फ़ वही कनेक्शन जुड़ेंगे जो समझ में आते हैं!',
   'home.styleGuide': 'स्टाइल गाइड',
+  'home.privacy': 'गोपनीयता',
   'home.credit': 'AWS सेवा आइकन © Amazon Web Services, पढ़ाने के लिए इस्तेमाल किए गए। AWS से संबद्ध या AWS द्वारा समर्थित नहीं।',
 
   'band.explorer': 'खोजी',
