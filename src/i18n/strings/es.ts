@@ -18,6 +18,7 @@ export const es: Messages = {
   'home.playground': 'Zona libre',
   'home.playground.blurb': 'Construye lo que quieras con {count} piezas. ¡Solo encajan las conexiones que tienen sentido!',
   'home.styleGuide': 'Guía de estilo',
+  'home.privacy': 'Privacidad',
   'home.credit': 'Iconos de servicios de AWS © Amazon Web Services, usados con fines educativos. Sin afiliación ni respaldo de AWS.',
 
   'band.explorer': 'Explorador',

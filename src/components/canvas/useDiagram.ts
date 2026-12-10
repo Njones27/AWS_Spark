@@ -54,6 +54,13 @@ export function useDropPiece(
         return [...ns, makePiece(id, { service, ...extra }, position)];
       });
       onAdded?.(id);
+      // Added from the keyboard (no drop point): move focus onto the new piece, since its tray button may now be
+      // disabled and focus would otherwise fall back to the page. From there Enter selects it and Tab reaches Connect.
+      if (!at) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.focus()),
+        );
+      }
       return true;
     },
     [screenToFlowPosition, setNodes, area, onAdded],
