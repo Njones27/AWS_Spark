@@ -17,7 +17,7 @@
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",
     "@fontsource-variable/lexend": "^5.3.1",
-    "@xyflow/react": "^13.0.3",
+    "@xyflow/react": "^13.1.0",
     "html-to-image": "1.11.13",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
