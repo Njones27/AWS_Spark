@@ -6,8 +6,11 @@ import {
   ReactFlow,
   useConnection,
   useNodesInitialized,
+  useConnectionStore,
+  useInternalNode,
   useReactFlow,
-  useStore,
+  useShallow,
+  useViewportStore,
   type Connection,
   type Edge,
   type FinalConnectionState,
@@ -82,8 +85,19 @@ interface Anchor {
   width: number;
 }
 
-const sameAnchor = (a: Anchor | null, b: Anchor | null) =>
-  a === b || (!!a && !!b && a.x === b.x && a.top === b.top && a.bottom === b.bottom && a.width === b.width);
+/** Where one piece sits on screen right now, or null once it has been deleted. */
+function usePieceAnchor(nodeId: string): Anchor | null {
+  const n = useInternalNode<AppNode>(nodeId);
+  const [tx, ty, zoom, mapWidth] = useViewportStore(useShallow((s) => [...s.transform, s.width]));
+  const x = n?.internals.positionAbsolute.x;
+  const y = n?.internals.positionAbsolute.y;
+  const w = n?.measured.width ?? 0;
+  const h = n?.measured.height ?? 0;
+  return useMemo(() => {
+    if (x === undefined || y === undefined) return null;
+    return { x: (x + w / 2) * zoom + tx, top: y * zoom + ty, bottom: (y + h) * zoom + ty, width: mapWidth };
+  }, [x, y, w, h, tx, ty, zoom, mapWidth]);
+}
 
 // Half the bubble's width plus a little room, so it never hangs off either side of the map.
 const BUBBLE_HALF = 170;
@@ -93,15 +107,7 @@ const ROOM_ABOVE = 200;
 /** A tip that points at one piece and follows it around the map. */
 function AnchoredBubble({ bubble, onClose }: { bubble: Bubble; onClose: () => void }) {
   const t = useT();
-  const anchor = useStore((s): Anchor | null => {
-    const n = s.nodeLookup.get(bubble.nodeId);
-    if (!n) return null;
-    const [tx, ty, zoom] = s.transform;
-    const { x, y } = n.internals.positionAbsolute;
-    const w = n.measured.width ?? 0;
-    const h = n.measured.height ?? 0;
-    return { x: (x + w / 2) * zoom + tx, top: y * zoom + ty, bottom: (y + h) * zoom + ty, width: s.width };
-  }, sameAnchor);
+  const anchor = usePieceAnchor(bubble.nodeId);
 
   // The piece was deleted, so there's nothing left to point at.
   useEffect(() => {
@@ -167,15 +173,7 @@ function PieceToolbar({
   onDone: () => void;
 }) {
   const t = useT();
-  const anchor = useStore((s): Anchor | null => {
-    const n = s.nodeLookup.get(nodeId);
-    if (!n) return null;
-    const [tx, ty, zoom] = s.transform;
-    const { x, y } = n.internals.positionAbsolute;
-    const w = n.measured.width ?? 0;
-    const h = n.measured.height ?? 0;
-    return { x: (x + w / 2) * zoom + tx, top: y * zoom + ty, bottom: (y + h) * zoom + ty, width: s.width };
-  }, sameAnchor);
+  const anchor = usePieceAnchor(nodeId);
   const ref = useRef<HTMLDivElement>(null);
   const [half, setHalf] = useState(120);
   useLayoutEffect(() => {
@@ -342,7 +340,7 @@ export function BuilderCanvas({
   const [wiggleId, setWiggleId] = useState<string | null>(null);
   const lastConnected = useRef<string | null>(null);
   const dragging = useConnection((c) => c.inProgress);
-  const clicking = useStore((s) => !!s.connectionClickStartHandle);
+  const clicking = useConnectionStore((s) => !!s.connectionClickStartHandle);
   const badges = useMemo(() => {
     const g = toSim(nodes, edges);
     return badgesFor(g.nodes, g.edges);
@@ -545,7 +543,7 @@ export function BuilderCanvas({
           }}
         >
           <ReactFlow<AppNode, AppEdge>
-            colorMode={theme}
+            forceColorMode={theme}
             ariaLabelConfig={{
               'node.a11yDescription.default': t('canvas.a11y.node'),
               'node.a11yDescription.keyboardDisabled': t('canvas.a11y.node'),
