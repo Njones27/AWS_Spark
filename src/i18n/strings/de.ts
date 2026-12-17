@@ -18,6 +18,7 @@ export const de: Messages = {
   'home.playground': 'Spielwiese',
   'home.playground.blurb': 'Baue, was du willst, mit {count} Teilen. Nur Verbindungen, die Sinn ergeben, rasten ein!',
   'home.styleGuide': 'Styleguide',
+  'home.privacy': 'Datenschutz',
   'home.credit': 'AWS-Dienstsymbole © Amazon Web Services, für den Unterricht verwendet. Nicht mit AWS verbunden oder von AWS unterstützt.',
 
   'band.explorer': 'Entdecker',

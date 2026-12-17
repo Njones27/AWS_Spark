@@ -18,6 +18,7 @@ export const zh: Messages = {
   'home.playground': '自由创作',
   'home.playground.blurb': '用 {count} 个组件搭建任何东西。只有合理的连接才能接上！',
   'home.styleGuide': '样式指南',
+  'home.privacy': '隐私',
   'home.credit': 'AWS 服务图标 © Amazon Web Services，仅用于教学。与 AWS 无关联，也未获 AWS 认可。',
 
   'band.explorer': '探索者',

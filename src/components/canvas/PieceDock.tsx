@@ -78,7 +78,10 @@ function DockItem({
         onLostPointerCapture={cancel}
         // Keyboard activation (pointer clicks are handled on pointer-up).
         onClick={(e) => e.detail === 0 && !empty && onDrop(item.service, null)}
-        aria-label={item.left !== undefined ? t('dock.addLeft', { name: serviceName(item.service), count: item.left }) : t('dock.add', { name: serviceName(item.service) })}
+        aria-label={
+          (item.left !== undefined ? t('dock.addLeft', { name: serviceName(item.service), count: item.left }) : t('dock.add', { name: serviceName(item.service) })) +
+          (item.isNew ? `, ${t('dock.new')}` : '')
+        }
         aria-describedby={tipProps['aria-describedby']}
         onPointerEnter={tipProps.onPointerEnter}
         onPointerLeave={tipProps.onPointerLeave}
@@ -87,8 +90,9 @@ function DockItem({
       >
         <img src={iconUrl(item.service)} alt="" draggable={false} />
         <span className="dock-name">{shortName(item.service)}</span>
-        {item.left !== undefined && <span className="dock-count">×{item.left}</span>}
-        {item.isNew && <span className="dock-new">{t('dock.new')}</span>}
+        {/* The count and the New tag are in the spoken name already. */}
+        {item.left !== undefined && <span className="dock-count" aria-hidden="true">×{item.left}</span>}
+        {item.isNew && <span className="dock-new" aria-hidden="true">{t('dock.new')}</span>}
       </button>
       {tip}
       {ghost &&

@@ -11,7 +11,8 @@ export type Route =
    * `shareId` is a short link (#/s/<id>) that Spark's API looks up.
    */
   | { name: 'playground'; share?: string; shareId?: string }
-  | { name: 'styleguide' };
+  | { name: 'styleguide' }
+  | { name: 'privacy' };
 
 export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?');
@@ -29,6 +30,8 @@ export function parseRoute(hash: string): Route {
       return parts[1] ? { name: 'playground', shareId: parts[1] } : { name: 'playground' };
     case 'styleguide':
       return { name: 'styleguide' };
+    case 'privacy':
+      return { name: 'privacy' };
     default:
       return { name: 'home' };
   }
@@ -54,6 +57,7 @@ export const href = {
   /** A short share link. */
   share: (id: string) => `#/s/${id}`,
   styleguide: '#/styleguide',
+  privacy: '#/privacy',
 };
 
 export const go = (to: string) => {

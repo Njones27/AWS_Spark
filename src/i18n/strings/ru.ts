@@ -18,6 +18,7 @@ export const ru: Messages = {
   'home.playground': 'Песочница',
   'home.playground.blurb': 'Собирай что угодно из {count} деталей. Соединяются только те связи, которые имеют смысл!',
   'home.styleGuide': 'Руководство по стилю',
+  'home.privacy': 'Конфиденциальность',
   'home.credit': 'Значки сервисов AWS © Amazon Web Services, используются в учебных целях. Не связано с AWS и не одобрено AWS.',
 
   'band.explorer': 'Исследователь',

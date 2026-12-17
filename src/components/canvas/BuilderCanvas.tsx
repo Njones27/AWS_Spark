@@ -527,7 +527,23 @@ export function BuilderCanvas({
   return (
     <SimContext.Provider value={sim}>
       <UiContext.Provider value={ui}>
-        <div ref={wrap} className={`canvas ${dragging || clicking ? 'is-connecting' : ''} ${linking ? 'is-linking' : ''} ${sim.running ? 'is-running' : ''}`}>
+        <div
+          ref={wrap}
+          className={`canvas ${dragging || clicking ? 'is-connecting' : ''} ${linking ? 'is-linking' : ''} ${sim.running ? 'is-running' : ''}`}
+          // Keyboard connecting: while Connect is on, Enter or Space on a focused piece draws the arrow to it, the same
+          // as tapping it. React Flow's own Enter only selects, and selecting is off while connecting.
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const from = linkingRef.current?.from;
+            const id = (e.target as Element).closest?.('.react-flow__node')?.getAttribute('data-id');
+            if (!from || !id) return;
+            const n = nodes.find((x) => x.id === id);
+            if (!n || !isPiece(n)) return;
+            e.preventDefault();
+            if (from === id) stopLinking();
+            else connectTo(from, id);
+          }}
+        >
           <ReactFlow<AppNode, AppEdge>
             colorMode={theme}
             ariaLabelConfig={{
