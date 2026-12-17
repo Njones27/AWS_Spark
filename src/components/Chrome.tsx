@@ -31,7 +31,7 @@ export function TopBar({
             <Icon name="back" />
           </a>
         )}
-        <div className="topbar-title">{title}</div>
+        <h1 className="topbar-title">{title}</h1>
         <PhoneMenu>
           {children}
           <ThemeSwitch labelled />
@@ -48,7 +48,7 @@ export function TopBar({
           <Icon name="back" /> {back.label}
         </a>
       )}
-      <div className="topbar-title">{title}</div>
+      <h1 className="topbar-title">{title}</h1>
       <div className="topbar-actions">
         {children}
         <ThemeSwitch />
@@ -133,18 +133,20 @@ export function LangSwitch({ labelled }: { labelled?: boolean }) {
   useDismiss(ref, open, () => setOpen(false));
   const cur = langDef(lang);
   const curLabel = t('lang.menu', { name: cur.name });
+  const code = cur.id.toUpperCase();
   return (
     <div className="band-switch lang-switch" ref={ref}>
       <button
         className="btn btn-chip"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={labelled ? undefined : curLabel}
+        // The spoken name starts with the code the button shows (EN), so a voice-control user can say what they see.
+        aria-label={labelled ? undefined : `${code}, ${curLabel}`}
         title={labelled ? undefined : curLabel}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="globe" />
-        {labelled ? curLabel : <span className="lang-code">{cur.id.toUpperCase()}</span>}
+        {labelled ? curLabel : <span className="lang-code">{code}</span>}
       </button>
       {open && (
         <div className="band-menu theme-menu lang-menu" role="menu" aria-label={t('lang.label')}>

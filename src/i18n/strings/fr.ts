@@ -18,6 +18,7 @@ export const fr: Messages = {
   'home.playground': 'Bac à sable',
   'home.playground.blurb': 'Construis ce que tu veux avec {count} pièces. Seules les connexions qui ont du sens s’emboîtent !',
   'home.styleGuide': 'Guide de style',
+  'home.privacy': 'Confidentialité',
   'home.credit': 'Icônes des services AWS © Amazon Web Services, utilisées à des fins pédagogiques. Non affilié à AWS ni approuvé par AWS.',
 
   'band.explorer': 'Explorateur',

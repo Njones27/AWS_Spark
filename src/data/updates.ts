@@ -24,6 +24,14 @@ export interface Update {
 /** Newest first. */
 export const UPDATES: Update[] = [
   {
+    id: 'keyboard-play-privacy',
+    date: '2026-12-09',
+    kind: 'better',
+    icon: 'check',
+    title: 'Play with just a keyboard',
+    body: 'Add pieces, draw arrows and press Run without a mouse. Use Tab to move and Enter to pick. There is also a new Privacy page at the bottom of the title screen.',
+  },
+  {
     id: 'whole-app-translated',
     date: '2026-12-02',
     kind: 'better',

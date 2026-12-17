@@ -91,6 +91,11 @@ function LevelInner({ level }: { level: Level }) {
   const init = useCallback(() => buildLevel(level), [level]);
   const d = useDiagram(init);
   const [phase, setPhase] = useState<Phase>('intro');
+  // The level-complete card's next step takes focus when it opens, so keyboard and screen reader users land in it.
+  const winNext = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (phase === 'win') winNext.current?.focus();
+  }, [phase]);
   const [beat, setBeat] = useState(0);
   const [sim, setSim] = useState<SimResult | null>(null);
   const [hints, setHints] = useState(level.number === 1 || band === 'explorer' ? 1 : 0);
@@ -427,7 +432,7 @@ function LevelInner({ level }: { level: Level }) {
           )}
 
           {phase === 'win' && (
-            <div className="modal-backdrop in-canvas">
+            <div className="modal-backdrop in-canvas" onKeyDown={(e) => e.key === 'Escape' && stop()}>
               <div className="modal win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
                 <Confetti />
                 <Sparky mood="cheer" size={96} />
@@ -453,16 +458,16 @@ function LevelInner({ level }: { level: Level }) {
                     {t('level.keepTinkering')}
                   </button>
                   {next ? (
-                    <a className="btn btn-primary btn-lg" href={href.level(next.id)}>
+                    <a ref={winNext} className="btn btn-primary btn-lg" href={href.level(next.id)}>
                       {t('level.next', { title: tx(next.title) })} <Icon name="chevron" />
                     </a>
                   ) : nextChapter ? (
-                    <a className="btn btn-primary btn-lg" href={href.chapter(nextChapter.id)}>
+                    <a ref={winNext} className="btn btn-primary btn-lg" href={href.chapter(nextChapter.id)}>
                       {t('level.startChapter', { chapter: tx(nextChapter.eyebrow), title: tx(nextChapter.title) })}{' '}
                       <Icon name="chevron" />
                     </a>
                   ) : (
-                    <a className="btn btn-primary btn-lg" href={href.chapter(chapter.id)}>
+                    <a ref={winNext} className="btn btn-primary btn-lg" href={href.chapter(chapter.id)}>
                       {t('level.backToMap')} <Icon name="chevron" />
                     </a>
                   )}

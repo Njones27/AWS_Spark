@@ -28,7 +28,7 @@ export function Home() {
   return (
     <div className="home">
       <TownScene />
-      <div className="home-top">
+      <header className="home-top">
         <span className="wordmark">
           <span className="wordmark-spark" aria-hidden="true">
             <Icon name="bolt" size={24} />
@@ -42,7 +42,7 @@ export function Home() {
           <LangSwitch />
           <BandSwitch />
         </div>
-      </div>
+      </header>
       <main className="home-hero">
         <div className="home-title">
           <Sparky mood="cheer" size={120} />
@@ -112,6 +112,7 @@ export function Home() {
         </nav>
       </main>
       <footer className="home-foot">
+        <a href={href.privacy}>{t('home.privacy')}</a>
         <a href={href.styleguide}>{t('home.styleGuide')}</a>
         <span>{t('home.credit')}</span>
       </footer>
